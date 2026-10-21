@@ -1,0 +1,348 @@
+<!doctype html>
+<html lang="tr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Demo Social Media API</title>
+<meta name="description" content=".NET 10 ile yazılmış örnek bir sosyal medya backend'i: kayıt ve giriş, arkadaşlık, gönderi akışı, dosya yükleme ve SignalR ile sohbet.">
+<style>
+  :root {
+    --bg: #fbfaf7; --surface: #ffffff; --text: #1d1f23; --muted: #5d6470;
+    --line: #e4e1da; --accent: #3b5bdb; --accent-soft: #e8ecfd; --code-bg: #f3f1ec;
+    --ok: #2b8a3e; --warn: #c2410c;
+    --mono: ui-monospace, "Cascadia Code", "JetBrains Mono", Consolas, monospace;
+    --sans: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+  }
+  @media (prefers-color-scheme: dark) {
+    :root:not([data-theme="light"]) {
+      --bg: #14161a; --surface: #1b1e23; --text: #e6e6e3; --muted: #9aa1ac;
+      --line: #2c3037; --accent: #8ea2ff; --accent-soft: #232a45; --code-bg: #20242a;
+      --ok: #69db7c; --warn: #fb923c;
+    }
+  }
+  :root[data-theme="dark"] {
+    --bg: #14161a; --surface: #1b1e23; --text: #e6e6e3; --muted: #9aa1ac;
+    --line: #2c3037; --accent: #8ea2ff; --accent-soft: #232a45; --code-bg: #20242a;
+    --ok: #69db7c; --warn: #fb923c;
+  }
+  * { box-sizing: border-box; }
+  html { scroll-behavior: smooth; scroll-padding-top: 1rem; }
+  body { margin: 0; background: var(--bg); color: var(--text); font: 16px/1.65 var(--sans); }
+  a { color: var(--accent); }
+  code, pre { font-family: var(--mono); font-size: .9em; }
+  :not(pre) > code { background: var(--code-bg); padding: .1em .35em; border-radius: 4px; overflow-wrap: anywhere; }
+  pre { background: var(--code-bg); border: 1px solid var(--line); border-radius: 8px; padding: 1rem; overflow-x: auto; line-height: 1.5; }
+
+  .layout { max-width: 1120px; margin: 0 auto; padding: 0 16px; display: grid; gap: 3rem; }
+  @media (min-width: 900px) { .layout { grid-template-columns: 210px minmax(0, 1fr); } }
+
+  nav { padding-top: 2.5rem; }
+  @media (min-width: 900px) { nav { position: sticky; top: 0; align-self: start; max-height: 100vh; overflow-y: auto; } }
+  nav .brand { font-weight: 700; font-size: 1.05rem; margin-bottom: 1rem; display: block; color: var(--text); text-decoration: none; }
+  nav ol { list-style: none; padding: 0; margin: 0; display: flex; flex-wrap: wrap; gap: .25rem .9rem; }
+  @media (min-width: 900px) { nav ol { flex-direction: column; } }
+  nav a { color: var(--muted); text-decoration: none; font-size: .93rem; }
+  nav a:hover, nav a:focus-visible { color: var(--accent); }
+
+  main { padding: 2.5rem 0 5rem; min-width: 0; }
+  header h1 { font-size: clamp(1.9rem, 4vw, 2.6rem); line-height: 1.15; margin: 0 0 .75rem; letter-spacing: -.01em; }
+  header p.lead { font-size: 1.15rem; color: var(--muted); max-width: 46rem; margin: 0 0 1.25rem; }
+  .tags { display: flex; flex-wrap: wrap; gap: .4rem; margin: 0 0 1.5rem; padding: 0; list-style: none; }
+  .tags li { background: var(--accent-soft); color: var(--accent); padding: .15rem .6rem; border-radius: 999px; font-size: .82rem; font-weight: 600; }
+  .actions { display: flex; flex-wrap: wrap; gap: .6rem; }
+  .btn { display: inline-block; padding: .55rem 1rem; border-radius: 8px; border: 1px solid var(--line); background: var(--surface); color: var(--text); text-decoration: none; font-weight: 600; font-size: .95rem; }
+  .btn.primary { background: var(--accent); border-color: var(--accent); color: var(--bg); }
+
+  section { margin-top: 3.5rem; }
+  h2 { font-size: 1.5rem; margin: 0 0 1rem; padding-bottom: .4rem; border-bottom: 1px solid var(--line); }
+  h3 { font-size: 1.1rem; margin: 2rem 0 .6rem; }
+  p, li { max-width: 46rem; }
+
+  .note { border-left: 3px solid var(--warn); background: var(--surface); padding: .75rem 1rem; border-radius: 0 8px 8px 0; margin: 1.25rem 0; }
+
+  .layers { display: grid; gap: .5rem; margin: 1.5rem 0; max-width: 40rem; padding: 0; list-style: none; }
+  .layer { background: var(--surface); border: 1px solid var(--line); border-radius: 8px; padding: .8rem 1rem; }
+  .layer strong { font-family: var(--mono); font-size: .92rem; }
+  .layer span { display: block; color: var(--muted); font-size: .92rem; }
+  .layer + .layer { position: relative; margin-top: 1.1rem; }
+  .layer + .layer::before { content: "↓"; position: absolute; top: -1.55rem; left: 50%; color: var(--muted); }
+
+  .flow { counter-reset: step; list-style: none; padding: 0; }
+  .flow li { counter-increment: step; position: relative; padding-left: 2.4rem; margin-bottom: .75rem; }
+  .flow li::before { content: counter(step); position: absolute; left: 0; top: .1rem; width: 1.6rem; height: 1.6rem; border-radius: 50%; background: var(--accent-soft); color: var(--accent); font-weight: 700; font-size: .85rem; display: grid; place-items: center; }
+
+  .table-wrap { overflow-x: auto; margin: .75rem 0 1.5rem; border: 1px solid var(--line); border-radius: 8px; }
+  table { border-collapse: collapse; width: 100%; font-size: .93rem; background: var(--surface); }
+  th, td { text-align: left; padding: .55rem .8rem; border-bottom: 1px solid var(--line); vertical-align: top; }
+  tr:last-child td { border-bottom: 0; }
+  th { font-size: .8rem; text-transform: uppercase; letter-spacing: .04em; color: var(--muted); }
+  td:first-child { white-space: nowrap; font-family: var(--mono); font-size: .85rem; font-weight: 700; }
+  td:nth-child(2) { font-family: var(--mono); font-size: .85rem; white-space: nowrap; }
+  .plain td:nth-child(2) { font-family: var(--sans); white-space: normal; }
+  .m-get { color: var(--ok); } .m-post { color: var(--accent); } .m-put { color: var(--warn); }
+  .anon { font-size: .75rem; color: var(--muted); border: 1px solid var(--line); border-radius: 4px; padding: 0 .3rem; margin-left: .4rem; font-family: var(--sans); font-weight: 400; }
+
+  .grid2 { display: grid; gap: 1rem; margin-top: 1.25rem; }
+  @media (min-width: 700px) { .grid2 { grid-template-columns: 1fr 1fr; } }
+  .card { background: var(--surface); border: 1px solid var(--line); border-radius: 8px; padding: 1rem 1.1rem; }
+  .card h3 { margin-top: 0; }
+  .card p { margin: 0; color: var(--muted); font-size: .95rem; }
+
+  footer { margin-top: 4rem; color: var(--muted); font-size: .9rem; border-top: 1px solid var(--line); padding-top: 1.25rem; }
+</style>
+</head>
+<body>
+<div class="layout">
+  <nav aria-label="Sayfa içeriği">
+    <a class="brand" href="#">Demo Social Media API</a>
+    <ol>
+      <li><a href="#amac">Ne işe yarar</a></li>
+      <li><a href="#baslangic">Çalıştırma</a></li>
+      <li><a href="#mimari">Yapı</a></li>
+      <li><a href="#akis">Bir isteğin yolu</a></li>
+      <li><a href="#ornek">Örnek kullanım</a></li>
+      <li><a href="#endpointler">Endpoint'ler</a></li>
+      <li><a href="#sohbet">Gerçek zamanlı sohbet</a></li>
+      <li><a href="#hatalar">Hata yanıtları</a></li>
+      <li><a href="#testler">Testler</a></li>
+      <li><a href="#guvenlik">Güvenlik</a></li>
+    </ol>
+  </nav>
+
+  <main>
+    <header>
+      <h1>Demo Social Media API</h1>
+      <p class="lead">Küçük bir sosyal ağın arka ucu. Kullanıcılar kayıt olup giriş yapıyor, birbirine arkadaşlık isteği gönderiyor, fotoğraflı gönderi paylaşıp yorumluyor ve sohbet odalarında anlık mesajlaşıyor.</p>
+      <ul class="tags">
+        <li>.NET 10</li><li>ASP.NET Core</li><li>EF Core + PostgreSQL</li><li>MediatR (CQRS)</li><li>SignalR</li><li>MinIO</li><li>JWT</li>
+      </ul>
+      <div class="actions">
+        <a class="btn primary" href="https://github.com/MihrimatriX/demo-social-media-api">Kaynak kod</a>
+        <a class="btn" href="#baslangic">Yerelde çalıştır</a>
+      </div>
+    </header>
+
+    <section id="amac">
+      <h2>Ne işe yarar</h2>
+      <p>Proje bir öğrenme ve referans çalışması. Gerçek bir ürünün ihtiyaç duyduğu parçaları okunabilir boyutta tek bir yerde topluyor: cookie'de taşınan JWT oturumu, sahiplik ve üyelik kontrolleri, dosyaların nesne depolamaya yüklenmesi, WebSocket üzerinden canlı bildirim ve bunları uçtan uca deneyen entegrasyon testleri.</p>
+      <p>React, Vue ya da mobil bir istemci yazarken arkasına koyacak hazır bir API arıyorsanız işinize yarar. ASP.NET Core'da bu parçaların birbirine nasıl bağlandığını görmek istiyorsanız da kod küçük ve takip etmesi kolay.</p>
+      <div class="grid2">
+        <div class="card"><h3>Hesap ve oturum</h3><p>Kayıt, giriş, çıkış ve oturum bilgisi. Şifreler BCrypt ile saklanıyor, token HttpOnly cookie'de duruyor.</p></div>
+        <div class="card"><h3>Arkadaşlık</h3><p>Kullanıcı arama, istek gönderip kabul etme ve arkadaş listesi.</p></div>
+        <div class="card"><h3>Gönderiler</h3><p>Herkese açık akış, gönderi detayı ve yorumlar. Beğenme ve kaydetme aç/kapa şeklinde çalışıyor.</p></div>
+        <div class="card"><h3>Dosya ve sohbet</h3><p>Görseller MinIO'ya yükleniyor. Sohbet odasına yazılan mesaj SignalR ile odadaki herkese anında düşüyor.</p></div>
+      </div>
+    </section>
+
+    <section id="baslangic">
+      <h2>Çalıştırma</h2>
+      <p class="note">Bu sayfa yalnızca dokümantasyon. GitHub Pages statik dosya sunduğu için API burada çalışmıyor, aşağıdaki adımlarla kendi makinenizde ayağa kaldırmanız gerekiyor.</p>
+
+      <h3>Docker ile</h3>
+      <p>Bilgisayarda Docker olması yeterli. PostgreSQL, MinIO ve API birlikte kalkar, tablolar API açılırken migration'larla oluşturulur.</p>
+<pre><code>git clone https://github.com/MihrimatriX/demo-social-media-api.git
+cd demo-social-media-api
+docker compose up --build</code></pre>
+      <div class="table-wrap"><table class="plain">
+        <thead><tr><th>Adres</th><th>İçerik</th></tr></thead>
+        <tbody>
+          <tr><td>http://localhost:8080</td><td>API</td></tr>
+          <tr><td>http://localhost:8080/swagger</td><td>İstekleri tarayıcıdan denemek için Swagger arayüzü</td></tr>
+          <tr><td>http://localhost:8080/health</td><td>API ve PostgreSQL'in durumu</td></tr>
+          <tr><td>http://localhost:9001</td><td>Yüklenen dosyaları görebileceğiniz MinIO konsolu</td></tr>
+        </tbody>
+      </table></div>
+      <p>Şifreleri ve anahtarları değiştirmek isterseniz <code>.env.example</code> dosyasını <code>.env</code> adıyla kopyalayıp düzenleyin. Dosya yoksa compose içindeki geliştirme değerleri kullanılır.</p>
+
+      <h3>Docker'sız, dotnet ile</h3>
+      <p>.NET 10 SDK gerekiyor. API açılışta migration çalıştırdığı için PostgreSQL'in önceden ayakta olması şart. En kısa yol yine compose ile sadece veritabanını ve MinIO'yu başlatmak.</p>
+<pre><code>docker compose up -d --wait postgres minio
+dotnet tool restore
+dotnet dev-certs https --trust     # sadece ilk sefer
+dotnet run --project DemoSocialMedia.Api --launch-profile https</code></pre>
+      <p>Swagger bu durumda <code>https://localhost:7186/swagger</code> adresinde açılır. Bağlantı cümlesi ve MinIO ayarları <code>appsettings.json</code>, JWT anahtarı <code>appsettings.Development.json</code> içinde. Anahtar 32 bayttan kısaysa uygulama bilerek açılmaz.</p>
+    </section>
+
+    <section id="mimari">
+      <h2>Yapı</h2>
+      <p>Çözüm dört proje ve bir test projesinden oluşuyor. Her proje sadece altındakini tanıyor:</p>
+      <ol class="layers">
+        <li class="layer"><strong>DemoSocialMedia.Api</strong><span>Controller'lar, SignalR hub'ı, hata yakalayıcı, JWT ve CORS ayarları, Swagger.</span></li>
+        <li class="layer"><strong>DemoSocialMedia.Application</strong><span>Her işlem için bir MediatR komutu ya da sorgusu ve onun handler'ı. DTO'lar, FluentValidation kuralları, <code>AppException</code>, şifre ve token servisleri de burada.</span></li>
+        <li class="layer"><strong>DemoSocialMedia.Infrastructure</strong><span><code>AppDbContext</code>, tablo konfigürasyonları, migration'lar ve MinIO istemcisi.</span></li>
+        <li class="layer"><strong>DemoSocialMedia.Domain</strong><span>Hiçbir pakete bağlı olmayan entity sınıfları: User, Post, Comment, Like, Save, FriendRequest, Friendship, ChatRoom, ChatRoomMember, Message.</span></li>
+      </ol>
+      <p>Handler'lar <code>AppDbContext</code>'i doğrudan kullanıyor, araya repository katmanı konmadı. EF Core'un <code>DbSet</code>'i bu işi zaten görüyor ve bu boyutta bir projede ek bir soyutlama sadece dosya sayısını artırırdı.</p>
+      <p>Veriyi değiştiren işlemler <code>Commands</code>, sadece okuyanlar <code>Queries</code> klasöründe. Klasörler özelliğe göre ayrılmış: <code>Auth</code> altında kimlik, arkadaşlık ve sohbet, <code>Posts</code> altında gönderiler var.</p>
+<pre><code>DemoSocialMedia.Application/
+  Posts/
+    Commands/   CreatePost, CreateComment, ToggleLike, ToggleSave
+    Queries/    GetFeed, GetPostDetail
+    DTOs/       PostDto, CommentDto, ...</code></pre>
+    </section>
+
+    <section id="akis">
+      <h2>Bir isteğin yolu</h2>
+      <p>Örnek olarak bir gönderiyi beğenmek, yani <code>POST /api/posts/{id}/like</code>:</p>
+      <ol class="flow">
+        <li>JWT middleware token'ı önce <code>Authorization</code> header'ında arar, yoksa <code>token</code> cookie'sinden okur. Token geçersizse istek 401 ile döner.</li>
+        <li><code>PostsController</code> giriş yapan kullanıcının id'sini token'dan alır, bir <code>ToggleLikeCommand</code> oluşturup MediatR'a verir.</li>
+        <li>Handler önce bu kullanıcının beğenisini silmeyi dener. Bir satır silindiyse beğeni geri alınmıştır ve <code>false</code> döner.</li>
+        <li>Silinecek satır yoksa gönderinin var olup olmadığına bakar. Yoksa <code>AppException(404)</code> fırlatır, varsa yeni beğeniyi kaydedip <code>true</code> döner.</li>
+        <li>Yolda fırlayan her hata <code>ApiExceptionHandler</code>'a düşer ve ProblemDetails formatında JSON'a çevrilir.</li>
+      </ol>
+      <p>Aynı kullanıcı aynı gönderiyi iki sekmeden aynı anda beğenirse ikinci kayıt veritabanındaki unique index'e takılır. İstemci bu durumda 500 değil 409 alır ve isteği tekrarlayabilir.</p>
+    </section>
+
+    <section id="ornek">
+      <h2>Örnek kullanım</h2>
+      <p>Komutlar Docker ile çalışan API'ye göre yazıldı. Token cookie'de taşındığı için curl'e <code>-c</code> ve <code>-b</code> ile bir cookie dosyası veriliyor.</p>
+      <h3>Kayıt ve giriş</h3>
+<pre><code>curl -X POST http://localhost:8080/api/auth/register \
+  -H "Content-Type: application/json" \
+  -d '{
+    "firstName": "Ayşe", "lastName": "Yılmaz", "nickname": "ayse",
+    "email": "ayse@example.com", "password": "Gizli123!",
+    "dateOfBirth": "1998-04-12",
+    "isAgreedKvkk": true, "isAgreedConsent": true
+  }'
+
+curl -X POST http://localhost:8080/api/auth/login -c cookies.txt \
+  -H "Content-Type: application/json" \
+  -d '{ "email": "ayse@example.com", "password": "Gizli123!" }'</code></pre>
+      <p>Şifre en az 8 karakter olmalı ve büyük harf, küçük harf, rakam ve özel karakter içermeli. KVKK ve açık rıza onayları zorunlu.</p>
+
+      <h3>Görsel yükleyip gönderi paylaşmak</h3>
+<pre><code>curl -X POST http://localhost:8080/api/files/upload -b cookies.txt \
+  -F "file=@kedi.jpg"
+# { "url": "http://localhost:9000/media/...", "objectName": "3f2c...jpg" }
+
+curl -X POST http://localhost:8080/api/posts -b cookies.txt \
+  -H "Content-Type: application/json" \
+  -d '{ "content": "Bugünün kedisi", "imageUrl": "3f2c...jpg" }'</code></pre>
+      <p>Gönderiye yükleme yanıtındaki <code>objectName</code> yazılır. Geliştirme ortamı dışında dönen <code>url</code> bir saatlik imzalı link olduğu için zamanla geçersizleşir, nesne adı ise değişmez.</p>
+
+      <h3>Tarayıcıdan</h3>
+<pre><code>await fetch("http://localhost:8080/api/auth/login", {
+  method: "POST",
+  credentials: "include",
+  headers: { "Content-Type": "application/json" },
+  body: JSON.stringify({ email, password })
+});</code></pre>
+      <p><code>credentials: "include"</code> olmadan tarayıcı cookie'yi göndermez. Frontend'in adresi <code>appsettings.json</code> içindeki <code>Cors:Origins</code> listesinde olmalı. Varsayılan olarak <code>localhost:3000</code> açık.</p>
+    </section>
+
+    <section id="endpointler">
+      <h2>Endpoint'ler</h2>
+      <p>"anonim" işareti olmayanlar oturum ister.</p>
+
+      <h3>Kimlik</h3>
+      <div class="table-wrap"><table>
+        <thead><tr><th>Metot</th><th>Yol</th><th>Açıklama</th></tr></thead>
+        <tbody>
+          <tr><td class="m-post">POST</td><td>/api/auth/register<span class="anon">anonim</span></td><td>Yeni hesap. E-posta küçük harfe çevrilerek kaydedilir. Aynı e-posta ya da nickname ikinci kez gelirse 409.</td></tr>
+          <tr><td class="m-post">POST</td><td>/api/auth/login<span class="anon">anonim</span></td><td>7 gün geçerli <code>token</code> cookie'sini yazar, gövdede <code>userId</code>, <code>email</code> ve <code>nickname</code> döner.</td></tr>
+          <tr><td class="m-post">POST</td><td>/api/auth/logout<span class="anon">anonim</span></td><td>Cookie'yi siler. HttpOnly cookie'yi JavaScript silemediği için bu endpoint gerekli.</td></tr>
+          <tr><td class="m-get">GET</td><td>/api/auth/me</td><td>Oturumdaki kullanıcı.</td></tr>
+        </tbody>
+      </table></div>
+
+      <h3>Kullanıcılar ve arkadaşlık</h3>
+      <div class="table-wrap"><table>
+        <thead><tr><th>Metot</th><th>Yol</th><th>Açıklama</th></tr></thead>
+        <tbody>
+          <tr><td class="m-get">GET</td><td>/api/users/search?query=</td><td>Nickname içinde arar, e-postada sadece tam eşleşmeyi bulur. Kendiniz ve arkadaşlarınız sonuçlarda çıkmaz.</td></tr>
+          <tr><td class="m-post">POST</td><td>/api/friends/requests</td><td><code>{ receiverId }</code> ile istek gönderir. Kendinize ya da zaten bekleyen isteğiniz veya arkadaşlığınız olan birine gönderemezsiniz.</td></tr>
+          <tr><td class="m-put">PUT</td><td>/api/friends/requests/{id}/accept</td><td>Size gelen isteği kabul eder.</td></tr>
+          <tr><td class="m-get">GET</td><td>/api/friends</td><td>Arkadaş listesi.</td></tr>
+          <tr><td class="m-get">GET</td><td>/api/friends/requests?incoming=true</td><td>Size gelen bekleyen istekler. <code>false</code> verirseniz sizin gönderdikleriniz listelenir.</td></tr>
+        </tbody>
+      </table></div>
+
+      <h3>Gönderiler</h3>
+      <div class="table-wrap"><table>
+        <thead><tr><th>Metot</th><th>Yol</th><th>Açıklama</th></tr></thead>
+        <tbody>
+          <tr><td class="m-get">GET</td><td>/api/posts<span class="anon">anonim</span></td><td>Son 50 gönderi, her birinin son 3 yorumuyla. Oturum açıksa <code>isLiked</code> ve <code>isSaved</code> dolu gelir.</td></tr>
+          <tr><td class="m-get">GET</td><td>/api/posts/{id}<span class="anon">anonim</span></td><td>Gönderi detayı ve bütün yorumları.</td></tr>
+          <tr><td class="m-post">POST</td><td>/api/posts</td><td><code>{ content, imageUrl? }</code></td></tr>
+          <tr><td class="m-post">POST</td><td>/api/posts/{id}/comments</td><td><code>{ content }</code></td></tr>
+          <tr><td class="m-post">POST</td><td>/api/posts/{id}/like</td><td>Beğenir ya da beğeniyi geri alır.</td></tr>
+          <tr><td class="m-post">POST</td><td>/api/posts/{id}/save</td><td>Kaydeder ya da kaydı kaldırır.</td></tr>
+        </tbody>
+      </table></div>
+
+      <h3>Dosya ve sohbet</h3>
+      <div class="table-wrap"><table>
+        <thead><tr><th>Metot</th><th>Yol</th><th>Açıklama</th></tr></thead>
+        <tbody>
+          <tr><td class="m-post">POST</td><td>/api/files/upload</td><td>Form alanı <code>file</code>. JPEG, PNG, GIF veya WebP, en fazla 5 MB.</td></tr>
+          <tr><td class="m-post">POST</td><td>/api/chat/rooms</td><td><code>{ name?, isGroupChat, memberIds }</code>. Aynı iki kişi arasında birebir oda zaten varsa yenisi açılmaz, var olan döner.</td></tr>
+          <tr><td class="m-get">GET</td><td>/api/chat/rooms/{id}/messages</td><td>Mesaj geçmişi. Odanın üyesi değilseniz 403.</td></tr>
+          <tr><td class="m-post">POST</td><td>/api/chat/rooms/{id}/messages</td><td>Mesajı kaydeder ve odaya canlı yayınlar.</td></tr>
+        </tbody>
+      </table></div>
+      <p>Bunların dışında <code>GET /health</code> ve geliştirme ortamında <code>/swagger</code> var.</p>
+    </section>
+
+    <section id="sohbet">
+      <h2>Gerçek zamanlı sohbet</h2>
+      <p>Hub <code>/chathub</code> adresinde ve bağlanmak için oturum gerekiyor. İstemci <code>JoinRoom(roomId)</code> ile odaya katılır, yeni mesajlar <code>ReceiveMessage</code> olayıyla gelir. Hub'dan mesaj gönderilemiyor, gönderim REST endpoint'inden yapılıyor. Böylece göndericinin kim olduğu her zaman token'dan okunuyor ve kimse başkası adına mesaj yazamıyor.</p>
+<pre><code>import * as signalR from "@microsoft/signalr";
+
+const conn = new signalR.HubConnectionBuilder()
+  .withUrl("http://localhost:8080/chathub", { withCredentials: true })
+  .withAutomaticReconnect()
+  .build();
+
+conn.on("ReceiveMessage", msg =&gt; console.log(msg));
+await conn.start();
+await conn.invoke("JoinRoom", roomId);   // üye değilseniz hata fırlar</code></pre>
+    </section>
+
+    <section id="hatalar">
+      <h2>Hata yanıtları</h2>
+      <p>Bütün hatalar <a href="https://www.rfc-editor.org/rfc/rfc9457">RFC 9457 ProblemDetails</a> formatında döner, istemci her durumda aynı şekli bekleyebilir:</p>
+<pre><code>{
+  "type": "https://tools.ietf.org/html/rfc9110#section-15.5.10",
+  "title": "Conflict",
+  "status": 409,
+  "detail": "Bu e-posta ile kayıtlı bir kullanıcı zaten var."
+}</code></pre>
+      <div class="table-wrap"><table class="plain">
+        <thead><tr><th>Kod</th><th>Ne zaman</th></tr></thead>
+        <tbody>
+          <tr><td>400</td><td>İstek bir doğrulama kuralına uymuyor. Alan bazlı hatalar <code>errors</code> içinde gelir.</td></tr>
+          <tr><td>401</td><td>Token yok ya da süresi dolmuş, veya e-posta/şifre yanlış.</td></tr>
+          <tr><td>403</td><td>Kaynağa erişim hakkınız yok, örneğin üyesi olmadığınız bir sohbet odası.</td></tr>
+          <tr><td>404</td><td>Gönderi, kullanıcı ya da istek bulunamadı.</td></tr>
+          <tr><td>409</td><td>Tekrarlanan kayıt, zaten var olan arkadaşlık ya da eşzamanlı yazma çakışması.</td></tr>
+          <tr><td>500</td><td>Beklenmeyen hata. Ayrıntısı istemciye verilmez, sunucu loguna yazılır.</td></tr>
+        </tbody>
+      </table></div>
+      <p>İş kuralı hataları handler'larda <code>AppException(status, mesaj)</code> olarak fırlatılıyor. Yeni bir kural eklerken HTTP koduna kuralı yazdığınız yerde karar veriyorsunuz, controller'a dokunmanız gerekmiyor.</p>
+    </section>
+
+    <section id="testler">
+      <h2>Testler</h2>
+<pre><code>dotnet test</code></pre>
+      <p>Testler API'ye gerçek HTTP istekleri atıyor ama PostgreSQL ya da MinIO istemiyor. <code>TestAppFactory</code> veritabanını bellekte çalışan SQLite ile, MinIO'yu da sahte bir servisle değiştiriyor. Kayıt ve giriş, arkadaşlık akışı, gönderiler, dosya yükleme ve sohbet senaryoları deneniyor. Hataların 500 yerine doğru 4xx koduyla döndüğü de ayrıca kontrol ediliyor.</p>
+    </section>
+
+    <section id="guvenlik">
+      <h2>Güvenlik</h2>
+      <ul>
+        <li>Repodaki JWT anahtarı ve şifreler sadece geliştirme için. Canlı ortamda ortam değişkeni ya da Azure Key Vault, AWS Secrets Manager gibi bir secret yöneticisi kullanın.</li>
+        <li>Cookie HttpOnly olduğu için sayfadaki JavaScript token'ı okuyamaz, bir XSS açığında bile token sızmaz. HTTPS'te <code>SameSite=None; Secure</code>, HTTP'de <code>SameSite=Lax</code> yazılır.</li>
+        <li>Yükleme endpoint'i dosya türünü ve boyutunu kontrol ediyor. Development dışında MinIO bucket'ı herkese açık değil, linkler imzalı.</li>
+        <li>Kayıt sırasında e-posta doğrulama token'ı üretiliyor ama gönderim şimdilik sahte: <code>EmailSenderMock</code> e-postayı sadece loga yazıyor. Gerçek bir SMTP servisi bağlanana kadar hesaplar doğrulama beklemeden kullanılabiliyor.</li>
+      </ul>
+    </section>
+
+    <footer>
+      Demo Social Media API · <a href="https://github.com/MihrimatriX/demo-social-media-api">GitHub</a>
+    </footer>
+  </main>
+</div>
+</body>
+</html>
