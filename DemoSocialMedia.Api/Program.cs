@@ -26,6 +26,7 @@ builder.Services.AddScoped<IEmailSender, EmailSenderMock>();
 builder.Services.AddScoped<IVerificationTokenGenerator, VerificationTokenGenerator>();
 builder.Services.AddScoped<IJwtTokenGenerator, JwtTokenGenerator>();
 builder.Services.AddScoped<IUserService, UserService>();
+builder.Services.AddScoped<IRefreshTokenService, RefreshTokenService>();
 builder.Services.AddSingleton<IMinioService, MinioService>();
 
 builder.Services.AddFluentValidationAutoValidation();
@@ -54,6 +55,7 @@ builder.Services.AddCors(options =>
 });
 
 builder.Services.AddSignalR();
+builder.Services.AddAuthRateLimiting();
 
 builder.Services.AddAuthentication(JwtBearerDefaults.AuthenticationScheme)
     .AddJwtBearer(options =>
@@ -62,6 +64,8 @@ builder.Services.AddAuthentication(JwtBearerDefaults.AuthenticationScheme)
         {
             ValidateIssuer = false,
             ValidateAudience = false,
+            // Varsayılan 5 dk tolerans 15 dakikalık token'ı fiilen 20 dakikaya çıkarırdı.
+            ClockSkew = TimeSpan.FromSeconds(30),
             IssuerSigningKey = new SymmetricSecurityKey(Encoding.UTF8.GetBytes(jwtKey))
         };
         // Tarayıcı istemcileri (SignalR dahil) token'ı HttpOnly cookie'de taşır; Authorization header varsa o kazanır.
@@ -97,6 +101,7 @@ app.UseHttpsRedirection();
 app.UseCors("Frontend");
 app.UseAuthentication();
 app.UseAuthorization();
+app.UseRateLimiter();
 
 app.MapControllers();
 app.MapHub<ChatHub>("/chathub");

@@ -269,6 +269,42 @@ namespace DemoSocialMedia.Infrastructure.Persistence.Migrations
                     b.ToTable("Posts");
                 });
 
+            modelBuilder.Entity("DemoSocialMedia.Domain.Entities.RefreshToken", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("uuid");
+
+                    b.Property<DateTime>("CreatedAt")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<DateTime>("ExpiresAt")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<Guid?>("ReplacedById")
+                        .HasColumnType("uuid");
+
+                    b.Property<DateTime?>("RevokedAt")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<string>("TokenHash")
+                        .IsRequired()
+                        .HasMaxLength(64)
+                        .HasColumnType("character varying(64)");
+
+                    b.Property<Guid>("UserId")
+                        .HasColumnType("uuid");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("TokenHash")
+                        .IsUnique();
+
+                    b.HasIndex("UserId");
+
+                    b.ToTable("RefreshTokens");
+                });
+
             modelBuilder.Entity("DemoSocialMedia.Domain.Entities.Save", b =>
                 {
                     b.Property<Guid>("Id")
@@ -477,6 +513,15 @@ namespace DemoSocialMedia.Infrastructure.Persistence.Migrations
                 });
 
             modelBuilder.Entity("DemoSocialMedia.Domain.Entities.Post", b =>
+                {
+                    b.HasOne("DemoSocialMedia.Domain.Entities.User", null)
+                        .WithMany()
+                        .HasForeignKey("UserId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+                });
+
+            modelBuilder.Entity("DemoSocialMedia.Domain.Entities.RefreshToken", b =>
                 {
                     b.HasOne("DemoSocialMedia.Domain.Entities.User", null)
                         .WithMany()

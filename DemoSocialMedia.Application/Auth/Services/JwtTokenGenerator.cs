@@ -10,9 +10,13 @@ public class JwtTokenGenerator : IJwtTokenGenerator
 {
     private readonly string _secret;
 
+    // Kısa ömürlü erişim token'ı; süre dolunca istemci /api/auth/refresh çağırır.
+    public TimeSpan AccessTokenLifetime { get; }
+
     public JwtTokenGenerator(IConfiguration configuration)
     {
         _secret = configuration["Jwt:Key"] ?? throw new ArgumentNullException("Jwt:Key not found in configuration");
+        AccessTokenLifetime = TimeSpan.FromMinutes(configuration.GetValue("Jwt:AccessTokenMinutes", 15));
     }
 
     public string GenerateToken(Guid userId, string email, string nickname)
@@ -27,7 +31,7 @@ public class JwtTokenGenerator : IJwtTokenGenerator
                 new Claim(JwtRegisteredClaimNames.Email, email),
                 new Claim("nickname", nickname)
             }),
-            Expires = DateTime.UtcNow.AddDays(7),
+            Expires = DateTime.UtcNow.Add(AccessTokenLifetime),
             SigningCredentials = new SigningCredentials(new SymmetricSecurityKey(key), SecurityAlgorithms.HmacSha256Signature)
         };
         var token = tokenHandler.CreateToken(tokenDescriptor);

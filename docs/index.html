@@ -241,8 +241,9 @@ curl -X POST http://localhost:8080/api/posts -b cookies.txt \
         <thead><tr><th>Metot</th><th>Yol</th><th>Açıklama</th></tr></thead>
         <tbody>
           <tr><td class="m-post">POST</td><td>/api/auth/register<span class="anon">anonim</span></td><td>Yeni hesap. E-posta küçük harfe çevrilerek kaydedilir. Aynı e-posta ya da nickname ikinci kez gelirse 409.</td></tr>
-          <tr><td class="m-post">POST</td><td>/api/auth/login<span class="anon">anonim</span></td><td>7 gün geçerli <code>token</code> cookie'sini yazar, gövdede <code>userId</code>, <code>email</code> ve <code>nickname</code> döner.</td></tr>
-          <tr><td class="m-post">POST</td><td>/api/auth/logout<span class="anon">anonim</span></td><td>Cookie'yi siler. HttpOnly cookie'yi JavaScript silemediği için bu endpoint gerekli.</td></tr>
+          <tr><td class="m-post">POST</td><td>/api/auth/login<span class="anon">anonim</span></td><td>15 dakika geçerli <code>token</code> ve 14 gün geçerli <code>refreshToken</code> cookie'lerini yazar, gövdede <code>userId</code>, <code>email</code> ve <code>nickname</code> döner.</td></tr>
+          <tr><td class="m-post">POST</td><td>/api/auth/refresh<span class="anon">anonim</span></td><td><code>refreshToken</code> cookie'si ile iki cookie'yi de yeniler. Refresh token her seferinde değişir; eskisi tekrar kullanılırsa kullanıcının bütün oturumları kapanır.</td></tr>
+          <tr><td class="m-post">POST</td><td>/api/auth/logout<span class="anon">anonim</span></td><td>Refresh token'ı iptal eder ve cookie'leri siler. HttpOnly cookie'yi JavaScript silemediği için bu endpoint gerekli.</td></tr>
           <tr><td class="m-get">GET</td><td>/api/auth/me</td><td>Oturumdaki kullanıcı.</td></tr>
         </tbody>
       </table></div>
@@ -263,7 +264,7 @@ curl -X POST http://localhost:8080/api/posts -b cookies.txt \
       <div class="table-wrap"><table>
         <thead><tr><th>Metot</th><th>Yol</th><th>Açıklama</th></tr></thead>
         <tbody>
-          <tr><td class="m-get">GET</td><td>/api/posts<span class="anon">anonim</span></td><td>Son 50 gönderi, her birinin son 3 yorumuyla. Oturum açıksa <code>isLiked</code> ve <code>isSaved</code> dolu gelir.</td></tr>
+          <tr><td class="m-get">GET</td><td>/api/posts?limit=&amp;cursor=<span class="anon">anonim</span></td><td><code>{ items, nextCursor }</code> döner, her gönderi son 3 yorumuyla. Sonraki sayfa için <code>nextCursor</code> değerini <code>cursor</code> olarak gönderin (<code>limit</code> 1-50, varsayılan 20). Oturum açıksa <code>isLiked</code> ve <code>isSaved</code> dolu gelir.</td></tr>
           <tr><td class="m-get">GET</td><td>/api/posts/{id}<span class="anon">anonim</span></td><td>Gönderi detayı ve bütün yorumları.</td></tr>
           <tr><td class="m-post">POST</td><td>/api/posts</td><td><code>{ content, imageUrl? }</code></td></tr>
           <tr><td class="m-post">POST</td><td>/api/posts/{id}/comments</td><td><code>{ content }</code></td></tr>

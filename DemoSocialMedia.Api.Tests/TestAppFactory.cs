@@ -28,6 +28,8 @@ public sealed class TestAppFactory : WebApplicationFactory<Program>
         Environment.SetEnvironmentVariable("Jwt__Key", TestAuth.JwtKey);
         Environment.SetEnvironmentVariable("ConnectionStrings__DefaultConnection", "");
         Environment.SetEnvironmentVariable("SKIP_DATABASE_MIGRATION", "true");
+        // Testler aynı "IP"den çok sayıda login/register yapar; sınır kendi testinde düşürülür.
+        Environment.SetEnvironmentVariable("RateLimiting__Auth__PermitLimit", "10000");
         _connection.Open();
         return base.CreateHost(builder);
     }
