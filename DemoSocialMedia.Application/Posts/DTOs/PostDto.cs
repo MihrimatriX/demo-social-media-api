@@ -7,6 +7,8 @@ public class PostDto
 {
     public Guid Id { get; set; }
     public Guid UserId { get; set; }
+    public string AuthorNickname { get; set; } = null!;
+    public string? AuthorProfilePictureUrl { get; set; }
     public string Content { get; set; } = null!;
     public string? ImageUrl { get; set; }
     public DateTime CreatedAt { get; set; }

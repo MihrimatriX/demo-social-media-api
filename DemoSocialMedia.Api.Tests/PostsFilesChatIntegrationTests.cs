@@ -64,6 +64,8 @@ public class PostsFilesChatIntegrationTests : IClassFixture<TestAppFactory>
         inFeed.CommentCount.Should().Be(1);
         inFeed.Comments.Should().ContainSingle(c => c.Content == "nice!");
         inFeed.IsLiked.Should().BeTrue();
+        inFeed.AuthorNickname.Should().Be("p1");
+        inFeed.Comments.Single().AuthorNickname.Should().Be("p1");
 
         var missing = Guid.NewGuid();
         (await authed.PostAsync($"/api/posts/{missing}/like", null)).StatusCode.Should().Be(HttpStatusCode.NotFound);

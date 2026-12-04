@@ -26,6 +26,9 @@ public class GetPostDetailQueryHandler : IRequestHandler<GetPostDetailQuery, Pos
             {
                 Id = p.Id,
                 UserId = p.UserId,
+                // Post'ta User navigation'ı yok; ilişkili alt sorgu tek bir LEFT JOIN/subquery'ye çevrilir.
+                AuthorNickname = _db.Users.Where(u => u.Id == p.UserId).Select(u => u.Nickname).FirstOrDefault()!,
+                AuthorProfilePictureUrl = _db.Users.Where(u => u.Id == p.UserId).Select(u => u.ProfilePictureUrl).FirstOrDefault(),
                 Content = p.Content,
                 ImageUrl = p.ImageUrl,
                 CreatedAt = p.CreatedAt,
@@ -35,7 +38,7 @@ public class GetPostDetailQueryHandler : IRequestHandler<GetPostDetailQuery, Pos
                 IsLiked = uid != null && p.Likes.Any(l => l.UserId == uid),
                 IsSaved = uid != null && p.Saves.Any(s => s.UserId == uid),
                 Comments = p.Comments.OrderBy(c => c.CreatedAt)
-                    .Select(c => new CommentDto { Id = c.Id, UserId = c.UserId, Content = c.Content, CreatedAt = c.CreatedAt })
+                    .Select(c => new CommentDto { Id = c.Id, UserId = c.UserId, AuthorNickname = _db.Users.Where(u => u.Id == c.UserId).Select(u => u.Nickname).FirstOrDefault()!, Content = c.Content, CreatedAt = c.CreatedAt })
                     .ToList()
             })
             .FirstOrDefaultAsync(cancellationToken);
