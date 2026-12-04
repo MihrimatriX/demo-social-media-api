@@ -3,7 +3,7 @@ using Microsoft.AspNetCore.RateLimiting;
 
 namespace DemoSocialMedia.Api;
 
-// Kimlik endpoint'leri (login/register/refresh) için IP başına sabit pencere sınırı: brute-force ve
+// Login ve register için IP başına sabit pencere sınırı: brute-force ve
 // kayıt spam'ini yavaşlatır. Limitler istek anında IConfiguration'dan okunur (testlerde değiştirilebilir).
 // Not: Bir reverse proxy arkasında RemoteIpAddress proxy'nin IP'si olur; ForwardedHeaders ayarlanmalı.
 public static class AuthRateLimit

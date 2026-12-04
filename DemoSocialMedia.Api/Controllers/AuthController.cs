@@ -8,7 +8,6 @@ using Microsoft.AspNetCore.RateLimiting;
 
 namespace DemoSocialMedia.Api.Controllers;
 
-[EnableRateLimiting(AuthRateLimit.Policy)]
 public class AuthController : BaseController
 {
     public const string TokenCookie = "token";
@@ -19,12 +18,16 @@ public class AuthController : BaseController
     private readonly IMediator _mediator;
     public AuthController(IMediator mediator) => _mediator = mediator;
 
+    // Sınır sadece kimlik bilgisi alan uçlarda: /me ve /refresh her sayfa yüklemesinde çağrılır,
+    // onları da saysaydık normal gezinen kullanıcı birkaç sayfada 429 alırdı.
     [AllowAnonymous]
+    [EnableRateLimiting(AuthRateLimit.Policy)]
     [HttpPost("register")]
     public async Task<IActionResult> Register(RegisterUserRequest request)
         => Ok(await _mediator.Send(new RegisterUserCommand(request)));
 
     [AllowAnonymous]
+    [EnableRateLimiting(AuthRateLimit.Policy)]
     [HttpPost("login")]
     public async Task<IActionResult> Login(LoginUserRequest request)
     {

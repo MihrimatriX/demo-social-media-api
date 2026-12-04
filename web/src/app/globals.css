@@ -1,0 +1,89 @@
+@import "tailwindcss";
+
+@theme {
+  --color-brand-50: #eef4ff;
+  --color-brand-100: #dbe7ff;
+  --color-brand-500: #4f6bed;
+  --color-brand-600: #3d55d6;
+  --color-brand-700: #3245ad;
+}
+
+:root {
+  --bg: #f6f7fb;
+  --card: #ffffff;
+  --border: #e5e7ef;
+  --fg: #151a2d;
+  --muted: #646b82;
+}
+
+@media (prefers-color-scheme: dark) {
+  :root {
+    --bg: #0e1120;
+    --card: #161a2e;
+    --border: #262b45;
+    --fg: #e8eaf4;
+    --muted: #9aa1bb;
+  }
+}
+
+body {
+  background: var(--bg);
+  color: var(--fg);
+}
+
+@utility card {
+  background: var(--card);
+  border: 1px solid var(--border);
+  border-radius: 1rem;
+}
+
+@utility text-muted {
+  color: var(--muted);
+}
+
+@utility input {
+  width: 100%;
+  border-radius: 0.75rem;
+  border: 1px solid var(--border);
+  background: var(--bg);
+  padding: 0.6rem 0.85rem;
+  outline: none;
+  &:focus {
+    border-color: var(--color-brand-500);
+    box-shadow: 0 0 0 3px color-mix(in oklab, var(--color-brand-500) 25%, transparent);
+  }
+}
+
+@utility btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.4rem;
+  border-radius: 0.75rem;
+  padding: 0.55rem 1rem;
+  font-weight: 600;
+  background: var(--color-brand-600);
+  color: white;
+  transition: background 0.15s;
+  &:hover {
+    background: var(--color-brand-700);
+  }
+  &:disabled {
+    opacity: 0.55;
+    cursor: not-allowed;
+  }
+}
+
+@utility btn-ghost {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.35rem;
+  border-radius: 0.65rem;
+  padding: 0.4rem 0.7rem;
+  color: var(--muted);
+  transition: background 0.15s, color 0.15s;
+  &:hover {
+    background: color-mix(in oklab, var(--color-brand-500) 10%, transparent);
+    color: var(--fg);
+  }
+}

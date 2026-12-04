@@ -99,7 +99,9 @@ public class RefreshTokenAndRateLimitTests : IClassFixture<TestAppFactory>
         blocked.StatusCode.Should().Be(HttpStatusCode.TooManyRequests);
         blocked.Headers.Contains("Retry-After").Should().BeTrue();
 
-        // Auth dışı endpoint'ler etkilenmez.
+        // Diğer endpoint'ler, /me ve /refresh dahil, etkilenmez (her sayfa yüklemesinde çağrılırlar).
         (await client.GetAsync("/api/posts")).StatusCode.Should().Be(HttpStatusCode.OK);
+        (await client.GetAsync("/api/auth/me")).StatusCode.Should().Be(HttpStatusCode.Unauthorized);
+        (await client.PostAsync("/api/auth/refresh", null)).StatusCode.Should().Be(HttpStatusCode.Unauthorized);
     }
 }

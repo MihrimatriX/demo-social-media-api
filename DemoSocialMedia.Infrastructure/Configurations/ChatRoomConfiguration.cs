@@ -12,6 +12,8 @@ namespace DemoSocialMedia.Infrastructure.Configurations
             builder.Property(c => c.Name).HasMaxLength(100);
             builder.Property(c => c.IsGroupChat).IsRequired();
             builder.Property(c => c.CreatedAt).IsRequired();
+            builder.Property(c => c.DirectKey).HasMaxLength(73);
+            builder.HasIndex(c => c.DirectKey).IsUnique();
         }
     }
 } 

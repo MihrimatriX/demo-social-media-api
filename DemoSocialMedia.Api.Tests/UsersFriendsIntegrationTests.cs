@@ -78,6 +78,11 @@ public class UsersFriendsIntegrationTests : IClassFixture<TestAppFactory>
         var incomingList = await u2Client.GetFromJsonAsync<List<FriendRequestDto>>("/api/friends/requests?incoming=true");
         incomingList.Should().NotBeNull();
         incomingList!.Count.Should().Be(1);
+        incomingList[0].User.Id.Should().Be(r1.UserId);
+        incomingList[0].User.Nickname.Should().Be("f1");
+
+        var outgoingList = await u1Client.GetFromJsonAsync<List<FriendRequestDto>>("/api/friends/requests?incoming=false");
+        outgoingList!.Should().ContainSingle(r => r.User.Id == r2.UserId && r.User.Nickname == "f2");
 
         (await u2Client.PutAsync($"/api/friends/requests/{incomingList[0].Id}/accept", null))
             .StatusCode.Should().Be(HttpStatusCode.OK);
@@ -98,14 +103,4 @@ public class UsersFriendsIntegrationTests : IClassFixture<TestAppFactory>
         friends2.StatusCode.Should().Be(HttpStatusCode.OK);
         (await friends2.Content.ReadAsStringAsync()).Should().Contain(r1.UserId.ToString());
     }
-
-    private sealed class FriendRequestDto
-    {
-        public Guid Id { get; set; }
-        public Guid SenderId { get; set; }
-        public Guid ReceiverId { get; set; }
-        public string Status { get; set; } = "";
-        public DateTime CreatedAt { get; set; }
-    }
 }
-

@@ -114,10 +114,11 @@
       <h1>Demo Social Media API</h1>
       <p class="lead">Küçük bir sosyal ağın arka ucu. Kullanıcılar kayıt olup giriş yapıyor, birbirine arkadaşlık isteği gönderiyor, fotoğraflı gönderi paylaşıp yorumluyor ve sohbet odalarında anlık mesajlaşıyor.</p>
       <ul class="tags">
-        <li>.NET 10</li><li>ASP.NET Core</li><li>EF Core + PostgreSQL</li><li>MediatR (CQRS)</li><li>SignalR</li><li>MinIO</li><li>JWT</li>
+        <li>.NET 10</li><li>ASP.NET Core</li><li>EF Core + PostgreSQL</li><li>MediatR (CQRS)</li><li>SignalR</li><li>MinIO</li><li>JWT</li><li>Next.js</li>
       </ul>
       <div class="actions">
-        <a class="btn primary" href="https://github.com/MihrimatriX/demo-social-media-api">Kaynak kod</a>
+        <a class="btn primary" href="demo/">Canlı demoyu aç</a>
+        <a class="btn" href="https://github.com/MihrimatriX/demo-social-media-api">Kaynak kod</a>
         <a class="btn" href="#baslangic">Yerelde çalıştır</a>
       </div>
     </header>
@@ -136,7 +137,7 @@
 
     <section id="baslangic">
       <h2>Çalıştırma</h2>
-      <p class="note">Bu sayfa yalnızca dokümantasyon. GitHub Pages statik dosya sunduğu için API burada çalışmıyor, aşağıdaki adımlarla kendi makinenizde ayağa kaldırmanız gerekiyor.</p>
+      <p class="note">GitHub Pages statik dosya sunduğu için API burada çalışmıyor. <a href="demo/">Demo</a>, repodaki Next.js istemcisinin "demo modu"dur: aynı arayüz, API yerine tarayıcıda sahte veriyle çalışır. Gerçek API ile denemek için aşağıdaki adımlarla kendi makinenizde ayağa kaldırın.</p>
 
       <h3>Docker ile</h3>
       <p>Bilgisayarda Docker olması yeterli. PostgreSQL, MinIO ve API birlikte kalkar, tablolar API açılırken migration'larla oluşturulur.</p>
@@ -146,6 +147,7 @@ docker compose up --build</code></pre>
       <div class="table-wrap"><table class="plain">
         <thead><tr><th>Adres</th><th>İçerik</th></tr></thead>
         <tbody>
+          <tr><td>http://localhost:3000</td><td>Next.js istemcisi (akış, arkadaşlar, canlı sohbet)</td></tr>
           <tr><td>http://localhost:8080</td><td>API</td></tr>
           <tr><td>http://localhost:8080/swagger</td><td>İstekleri tarayıcıdan denemek için Swagger arayüzü</td></tr>
           <tr><td>http://localhost:8080/health</td><td>API ve PostgreSQL'in durumu</td></tr>

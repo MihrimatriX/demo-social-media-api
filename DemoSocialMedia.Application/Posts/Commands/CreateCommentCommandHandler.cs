@@ -28,10 +28,12 @@ public class CreateCommentCommandHandler : IRequestHandler<CreateCommentCommand,
         };
         _db.Comments.Add(comment);
         await _db.SaveChangesAsync(cancellationToken);
+        var nickname = await _db.Users.Where(u => u.Id == request.UserId).Select(u => u.Nickname).FirstAsync(cancellationToken);
         return new CommentDto
         {
             Id = comment.Id,
             UserId = comment.UserId,
+            AuthorNickname = nickname,
             Content = comment.Content,
             CreatedAt = comment.CreatedAt
         };

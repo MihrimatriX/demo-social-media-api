@@ -64,6 +64,8 @@ public class PostsFilesChatIntegrationTests : IClassFixture<TestAppFactory>
         inFeed.CommentCount.Should().Be(1);
         inFeed.Comments.Should().ContainSingle(c => c.Content == "nice!");
         inFeed.IsLiked.Should().BeTrue();
+        inFeed.AuthorNickname.Should().Be("p1");
+        inFeed.Comments.Single().AuthorNickname.Should().Be("p1");
 
         var missing = Guid.NewGuid();
         (await authed.PostAsync($"/api/posts/{missing}/like", null)).StatusCode.Should().Be(HttpStatusCode.NotFound);
@@ -122,6 +124,11 @@ public class PostsFilesChatIntegrationTests : IClassFixture<TestAppFactory>
         var room1 = await (await aClient.PostAsJsonAsync("/api/chat/rooms", roomBody)).ReadAsAsync<Guid>();
         var room2 = await (await aClient.PostAsJsonAsync("/api/chat/rooms", roomBody)).ReadAsAsync<Guid>();
         room2.Should().Be(room1);
+
+        // Odayı karşı taraf açsa da aynı oda döner (DirectKey üye sırasından bağımsız).
+        var bClient = _factory.CreateClient().WithBearer(b.UserId, bReq.Email, bReq.Nickname);
+        var fromB = await (await bClient.PostAsJsonAsync("/api/chat/rooms", new { isGroupChat = false, memberIds = new[] { a.UserId } })).ReadAsAsync<Guid>();
+        fromB.Should().Be(room1);
 
         (await aClient.PostAsJsonAsync($"/api/chat/rooms/{room1}/messages", new { content = "hi" })).StatusCode.Should().Be(HttpStatusCode.OK);
 

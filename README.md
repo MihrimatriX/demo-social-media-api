@@ -2,7 +2,7 @@
 
 Küçük bir sosyal ağın .NET 10 ile yazılmış arka ucu. Kayıt ve giriş, arkadaşlık istekleri, gönderi akışı (yorum, beğeni, kaydetme), MinIO'ya görsel yükleme ve SignalR ile sohbet odaları var. İşlemler MediatR komut ve sorguları olarak ayrılmış.
 
-Kullanımı, örnek istekleri ve yapıyı anlatan sayfa: https://mihrimatrix.github.io/demo-social-media-api/ (kaynağı `docs/index.html`).
+Kullanımı, örnek istekleri ve yapıyı anlatan sayfa: https://mihrimatrix.github.io/demo-social-media-api/ (kaynağı `docs/index.html`). Next.js istemcisinin API'siz demo modu: https://mihrimatrix.github.io/demo-social-media-api/demo/
 
 ## Yapı
 
@@ -10,6 +10,7 @@ Kullanımı, örnek istekleri ve yapıyı anlatan sayfa: https://mihrimatrix.git
 - `DemoSocialMedia.Application`: MediatR handler'ları, DTO'lar, FluentValidation kuralları, `AppException`.
 - `DemoSocialMedia.Infrastructure`: EF Core `AppDbContext`, entity konfigürasyonları, migration'lar, MinIO servisi.
 - `DemoSocialMedia.Domain`: bağımlılığı olmayan entity'ler.
+- `web`: Next.js 16 istemcisi (App Router, TypeScript, Tailwind v4). Ayrıntılar aşağıda.
 
 Her proje sadece altındakine referans veriyor. Handler'lar `AppDbContext`'i doğrudan kullanıyor, ayrı bir repository katmanı yok.
 
@@ -21,7 +22,7 @@ Docker yeterli:
 docker compose up --build
 ```
 
-API `http://localhost:8080` adresinde açılır (Swagger `/swagger`, health `/health`), MinIO konsolu `http://localhost:9001`'de. Değerler `.env` dosyasından okunur (`copy .env.example .env`), dosya yoksa compose'daki geliştirme varsayılanları kullanılır. Tablolar API açılırken migration'larla oluşturulur.
+Web istemcisi `http://localhost:3000`, API `http://localhost:8080` adresinde açılır (Swagger `/swagger`, health `/health`), MinIO konsolu `http://localhost:9001`'de. Değerler `.env` dosyasından okunur (`copy .env.example .env`), dosya yoksa compose'daki geliştirme varsayılanları kullanılır. Tablolar API açılırken migration'larla oluşturulur.
 
 Docker'sız çalıştırmak için .NET 10 SDK gerekir. API açılışta migration uyguladığı için Postgres ayakta olmalı, yoksa `Failed to connect to 127.0.0.1:5432` hatasıyla kapanır:
 
@@ -38,6 +39,23 @@ Yeni migration:
 ```bash
 dotnet ef migrations add <Ad> -p DemoSocialMedia.Infrastructure -s DemoSocialMedia.Api -o Persistence/Migrations
 ```
+
+## Web istemcisi (`web/`)
+
+Next.js 16 (App Router) + TypeScript + Tailwind v4. Bütün veri istemcide çekildiği için `output: "export"` ile statik HTML'e derlenir; compose'da nginx ile sunulur.
+
+```bash
+cd web
+cp .env.example .env.local   # NEXT_PUBLIC_API_URL=http://localhost:8080
+npm install
+npm run dev                  # http://localhost:3000 (API ayrıca çalışmalı)
+```
+
+- **Kimlik:** token'lar HttpOnly cookie'de, JS görmez. `src/lib/api/http.ts` 401 alınca `/api/auth/refresh`'i bir kez çağırıp isteği tekrarlar. Aynı anda 401 alan istekler tek bir refresh'i bekler (single-flight); yoksa paralel iki refresh, refresh token tekrar kullanımı sayılıp kullanıcıyı dışarı atardı.
+- **Akış:** `nextCursor` ile sonsuz kaydırma (IntersectionObserver). Beğen/kaydet iyimser güncellenir, hata olursa geri alınır.
+- **Sohbet:** mesaj REST ile gider; SignalR (`/chathub`) sadece yayın kanalı. İstemci önce odaya abone olur, sonra geçmişi çeker, mesajları id ile tekilleştirir.
+- **Demo modu:** `NEXT_PUBLIC_DEMO=1` ile API'ye hiç gitmez; `src/lib/api/mock.ts` aynı `Api` arayüzünü tarayıcıda (localStorage) uygular. GitHub Pages'teki demo budur ve `.github/workflows/pages.yml` ile yayınlanır (Settings > Pages > Source: **GitHub Actions**).
+- Dinamik route'lar statik export'ta build anında bilinmediği için gönderi detayı `/post/?id=` şeklinde.
 
 ## Testler
 
@@ -59,7 +77,7 @@ dotnet ef migrations add <Ad> -p DemoSocialMedia.Infrastructure -s DemoSocialMed
 
 JWT önce `Authorization: Bearer` header'ından, header yoksa `token` cookie'sinden okunur (`JwtBearerEvents.OnMessageReceived`). Frontend bir istekte 401 alınca `/api/auth/refresh` çağırıp isteği bir kez tekrarlamalı; refresh de 401 dönerse giriş sayfasına yönlendirmeli. Süreler `Jwt:AccessTokenMinutes` ve `Jwt:RefreshTokenDays` ile ayarlanır.
 
-`/api/auth/*` IP başına dakikada 10 istekle sınırlı (`RateLimiting:Auth:PermitLimit`, `RateLimiting:Auth:WindowSeconds`); aşılınca `429` ve `Retry-After` döner.
+`/api/auth/login` ve `/api/auth/register` IP başına dakikada 10 istekle sınırlı (`RateLimiting:Auth:PermitLimit`, `RateLimiting:Auth:WindowSeconds`); aşılınca `429` ve `Retry-After` döner.
 
 ### Kullanıcı ve arkadaşlık
 
