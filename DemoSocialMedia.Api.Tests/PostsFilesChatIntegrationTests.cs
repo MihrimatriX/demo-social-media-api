@@ -58,8 +58,8 @@ public class PostsFilesChatIntegrationTests : IClassFixture<TestAppFactory>
 
         // feed sayıları DB'den gelmeli (eskiden navigation yüklenmediği için hep 0'dı)
         await authed.PostAsync($"/api/posts/{post.Id}/like", null);
-        var feed = await (await authed.GetAsync("/api/posts")).ReadAsAsync<List<PostDto>>();
-        var inFeed = feed.Single(p => p.Id == post.Id);
+        var feed = await (await authed.GetAsync("/api/posts")).ReadAsAsync<FeedPageDto>();
+        var inFeed = feed.Items.Single(p => p.Id == post.Id);
         inFeed.LikeCount.Should().Be(1);
         inFeed.CommentCount.Should().Be(1);
         inFeed.Comments.Should().ContainSingle(c => c.Content == "nice!");

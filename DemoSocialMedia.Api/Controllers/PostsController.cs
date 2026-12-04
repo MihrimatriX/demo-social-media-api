@@ -15,10 +15,11 @@ public class PostsController : BaseController
     public PostsController(IMediator mediator) => _mediator = mediator;
 
     // Feed ve detay anonim okunabilir; oturum varsa IsLiked/IsSaved doldurulur.
+    // Sonraki sayfa için yanıttaki nextCursor değerini ?cursor= ile geri gönderin.
     [AllowAnonymous]
     [HttpGet]
-    public async Task<ActionResult<List<PostDto>>> GetFeed()
-        => await _mediator.Send(new GetFeedQuery(User.GetUserId()));
+    public async Task<ActionResult<FeedPageDto>> GetFeed([FromQuery] string? cursor, [FromQuery] int limit = GetFeedQuery.DefaultLimit)
+        => await _mediator.Send(new GetFeedQuery(User.GetUserId(), cursor, limit));
 
     [AllowAnonymous]
     [HttpGet("{id:guid}")]

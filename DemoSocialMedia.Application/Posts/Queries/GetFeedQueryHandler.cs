@@ -6,7 +6,7 @@ using Microsoft.EntityFrameworkCore;
 
 namespace DemoSocialMedia.Application.Posts.Queries;
 
-public class GetFeedQueryHandler : IRequestHandler<GetFeedQuery, List<PostDto>>
+public class GetFeedQueryHandler : IRequestHandler<GetFeedQuery, FeedPageDto>
 {
     private readonly AppDbContext _db;
     private readonly IMinioService _minioService;
@@ -16,14 +16,23 @@ public class GetFeedQueryHandler : IRequestHandler<GetFeedQuery, List<PostDto>>
         _minioService = minioService;
     }
 
-    public async Task<List<PostDto>> Handle(GetFeedQuery request, CancellationToken cancellationToken)
+    public async Task<FeedPageDto> Handle(GetFeedQuery request, CancellationToken cancellationToken)
     {
         var uid = request.CurrentUserId;
         // Sayımlar SQL'de yapılır; eskiden navigation'lar yüklenmediği için hepsi 0 dönüyordu.
-        // ponytail: sabit son 50 gönderi, sayfalama yok; gerekirse ?before=<CreatedAt> imleci ekle.
-        var posts = await _db.Posts
-            .OrderByDescending(p => p.CreatedAt)
-            .Take(50)
+        var limit = Math.Clamp(request.Limit, 1, GetFeedQuery.MaxLimit);
+
+        var query = _db.Posts.AsQueryable();
+        if (!string.IsNullOrWhiteSpace(request.Cursor))
+        {
+            var c = FeedCursor.Decode(request.Cursor);
+            query = query.Where(p => p.CreatedAt < c.CreatedAt || (p.CreatedAt == c.CreatedAt && p.Id.CompareTo(c.Id) < 0));
+        }
+
+        // Bir fazlasını çekip sonraki sayfa olup olmadığını ayrı bir COUNT sorgusu olmadan anlarız.
+        var posts = await query
+            .OrderByDescending(p => p.CreatedAt).ThenByDescending(p => p.Id)
+            .Take(limit + 1)
             .Select(p => new PostDto
             {
                 Id = p.Id,
@@ -42,8 +51,16 @@ public class GetFeedQueryHandler : IRequestHandler<GetFeedQuery, List<PostDto>>
             })
             .ToListAsync(cancellationToken);
 
+        string? nextCursor = null;
+        if (posts.Count > limit)
+        {
+            posts.RemoveAt(limit);
+            var last = posts[^1];
+            nextCursor = new FeedCursor(last.CreatedAt, last.Id).Encode();
+        }
+
         foreach (var p in posts)
             p.ImageUrl = string.IsNullOrWhiteSpace(p.ImageUrl) ? null : await _minioService.GetImageUrlAsync(p.ImageUrl);
-        return posts;
+        return new FeedPageDto(posts, nextCursor);
     }
 }
