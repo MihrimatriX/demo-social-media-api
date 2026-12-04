@@ -28,6 +28,8 @@ public sealed class TestAppFactory : WebApplicationFactory<Program>
         Environment.SetEnvironmentVariable("Jwt__Key", TestAuth.JwtKey);
         Environment.SetEnvironmentVariable("ConnectionStrings__DefaultConnection", "");
         Environment.SetEnvironmentVariable("SKIP_DATABASE_MIGRATION", "true");
+        // Testler aynı "IP"den çok sayıda login/register yapar; sınır kendi testinde düşürülür.
+        Environment.SetEnvironmentVariable("RateLimiting__Auth__PermitLimit", "10000");
         _connection.Open();
         return base.CreateHost(builder);
     }
@@ -67,11 +69,11 @@ public sealed class TestAppFactory : WebApplicationFactory<Program>
     protected override void Dispose(bool disposing)
     {
         base.Dispose(disposing);
+        // SKIP_DATABASE_MIGRATION burada sıfırlanmaz: env değişkeni süreç genelindedir ve test sınıfları
+        // paralel koşar. Bir factory'nin Dispose'u, başka bir factory'nin host'u ayağa kalkarken
+        // değişkeni silerse o host SQLite'a Npgsql migration'ı uygulamaya çalışıp patlıyordu.
         if (disposing)
-        {
-            Environment.SetEnvironmentVariable("SKIP_DATABASE_MIGRATION", null);
             _connection.Dispose();
-        }
     }
 }
 

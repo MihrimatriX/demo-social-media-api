@@ -15,4 +15,6 @@ public class LoginUserResult
     public string Email { get; set; } = null!;
     public string Nickname { get; set; } = null!;
     public string Token { get; set; } = null!;
+    public string RefreshToken { get; set; } = null!;
+    public DateTime RefreshTokenExpiresAt { get; set; }
 } 

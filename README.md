@@ -41,7 +41,7 @@ dotnet ef migrations add <Ad> -p DemoSocialMedia.Infrastructure -s DemoSocialMed
 
 ## Testler
 
-`dotnet test` entegrasyon testlerini SQLite in-memory üzerinde çalıştırır. `TestAppFactory`, PostgreSQL migration'ını atlamak için `SKIP_DATABASE_MIGRATION` ayarlar ve MinIO'yu sahte bir servisle değiştirir.
+`dotnet test` entegrasyon testlerini SQLite in-memory üzerinde çalıştırır. GitHub Actions her push ve PR'da aynı testleri çalıştırır (`.github/workflows/ci.yml`). `TestAppFactory`, PostgreSQL migration'ını atlamak için `SKIP_DATABASE_MIGRATION` ayarlar ve MinIO'yu sahte bir servisle değiştirir.
 
 ## Hatalar
 
@@ -52,11 +52,14 @@ dotnet ef migrations add <Ad> -p DemoSocialMedia.Infrastructure -s DemoSocialMed
 ### Kimlik
 
 - `POST /api/auth/register`: kayıt. E-posta küçük harfe çevrilir.
-- `POST /api/auth/login`: HttpOnly `token` cookie'sini yazar.
-- `POST /api/auth/logout`: cookie'yi siler.
+- `POST /api/auth/login`: HttpOnly `token` (kısa ömürlü erişim token'ı, varsayılan 15 dk) ve `refreshToken` (varsayılan 14 gün, sadece `/api/auth` path'ine gider) cookie'lerini yazar.
+- `POST /api/auth/refresh`: `refreshToken` cookie'si ile iki cookie'yi de yeniler. Refresh token her çağrıda döndürülür (rotation); iptal edilmiş bir token tekrar gelirse kullanıcının bütün oturumları kapatılır (reuse detection).
+- `POST /api/auth/logout`: refresh token'ı DB'de iptal eder, cookie'leri siler.
 - `GET /api/auth/me`: oturum bilgisi.
 
-JWT önce `Authorization: Bearer` header'ından, header yoksa `token` cookie'sinden okunur (`JwtBearerEvents.OnMessageReceived`).
+JWT önce `Authorization: Bearer` header'ından, header yoksa `token` cookie'sinden okunur (`JwtBearerEvents.OnMessageReceived`). Frontend bir istekte 401 alınca `/api/auth/refresh` çağırıp isteği bir kez tekrarlamalı; refresh de 401 dönerse giriş sayfasına yönlendirmeli. Süreler `Jwt:AccessTokenMinutes` ve `Jwt:RefreshTokenDays` ile ayarlanır.
+
+`/api/auth/*` IP başına dakikada 10 istekle sınırlı (`RateLimiting:Auth:PermitLimit`, `RateLimiting:Auth:WindowSeconds`); aşılınca `429` ve `Retry-After` döner.
 
 ### Kullanıcı ve arkadaşlık
 
@@ -68,7 +71,7 @@ JWT önce `Authorization: Bearer` header'ından, header yoksa `token` cookie'sin
 
 ### Gönderiler
 
-- `GET /api/posts` (anonim): son 50 gönderi. Oturum varsa `isLiked/isSaved` dolu gelir.
+- `GET /api/posts?limit=20&cursor=` (anonim): en yeniden eskiye, `{ items, nextCursor }` döner. Sonraki sayfa için `nextCursor` değerini `cursor` olarak gönderin; `null` ise sayfa bitti. `limit` 1-50 arası. Keyset sayfalama olduğu için yeni gönderi gelince sayfalar kaymaz. Oturum varsa `isLiked/isSaved` dolu gelir.
 - `GET /api/posts/{id}` (anonim): detay.
 - `POST /api/posts`: `{ content, imageUrl? }`. `imageUrl` olarak upload'ın döndürdüğü `objectName` verilir.
 - `POST /api/posts/{id}/comments`: `{ content }`.
