@@ -51,6 +51,17 @@ services:
       # Tarayıcıdan görüntüleme: API konteyner adı yerine makine localhost
       Minio__PublicBaseUrl: "http://localhost:9000"
 
+  # Next.js istemcisi (statik export + nginx): http://localhost:3000
+  web:
+    build:
+      context: ./web
+      args:
+        NEXT_PUBLIC_API_URL: "http://localhost:8080"
+    depends_on:
+      - api
+    ports:
+      - "3000:80"
+
 volumes:
   postgres_data:
   minio_data:

@@ -125,6 +125,11 @@ public class PostsFilesChatIntegrationTests : IClassFixture<TestAppFactory>
         var room2 = await (await aClient.PostAsJsonAsync("/api/chat/rooms", roomBody)).ReadAsAsync<Guid>();
         room2.Should().Be(room1);
 
+        // Odayı karşı taraf açsa da aynı oda döner (DirectKey üye sırasından bağımsız).
+        var bClient = _factory.CreateClient().WithBearer(b.UserId, bReq.Email, bReq.Nickname);
+        var fromB = await (await bClient.PostAsJsonAsync("/api/chat/rooms", new { isGroupChat = false, memberIds = new[] { a.UserId } })).ReadAsAsync<Guid>();
+        fromB.Should().Be(room1);
+
         (await aClient.PostAsJsonAsync($"/api/chat/rooms/{room1}/messages", new { content = "hi" })).StatusCode.Should().Be(HttpStatusCode.OK);
 
         var messagesResp = await aClient.GetAsync($"/api/chat/rooms/{room1}/messages");

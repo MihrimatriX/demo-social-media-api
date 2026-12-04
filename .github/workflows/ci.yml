@@ -38,10 +38,30 @@ jobs:
           name: test-results
           path: '**/TestResults/*.trx'
 
+  web:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    defaults:
+      run:
+        working-directory: web
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: web/package-lock.json
+      - run: npm ci
+      - run: npm run typecheck
+      - run: npm run build
+      - run: npm run build:demo
+
   docker:
     runs-on: ubuntu-latest
     timeout-minutes: 15
     steps:
       - uses: actions/checkout@v4
-      - name: Build Docker image
+      - name: Build API image
         run: docker build -t demo-social-media-api:ci .
+      - name: Build web image
+        run: docker build -t demo-social-media-web:ci web
