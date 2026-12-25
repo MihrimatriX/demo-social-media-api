@@ -1,6 +1,8 @@
+using System.Net;
 using DemoSocialMedia.Api.Extensions;
 using DemoSocialMedia.Application.Auth.Commands;
 using DemoSocialMedia.Application.Auth.DTOs;
+using DemoSocialMedia.Application.Common;
 using MediatR;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
@@ -48,12 +50,24 @@ public class AuthController : BaseController
             SetAuthCookies(result);
             return Ok(new { result.UserId, result.Email, result.Nickname });
         }
-        catch
+        catch (AppException e) when (e.Status == HttpStatusCode.Unauthorized)
         {
-            // Geçersiz refresh token'ı tarayıcıda bırakmanın anlamı yok.
+            // Geçersiz token tarayıcıda kalırsa her sayfa açılışında tekrar gelir ve "tekrar kullanım" sayılıp
+            // kullanıcının diğer oturumlarını da kapatır. Yanıt burada dönmeli: exception yeniden fırlatılırsa
+            // UseExceptionHandler header'ları temizler ve cookie silme istemciye hiç ulaşmaz.
             DeleteAuthCookies();
-            throw;
+            return Problem(detail: e.Message, statusCode: (int)e.Status);
         }
+    }
+
+    // E-postadaki link frontend'in /verify-email sayfasına gider, sayfa token'ı buraya gönderir.
+    [AllowAnonymous]
+    [EnableRateLimiting(AuthRateLimit.Policy)]
+    [HttpPost("verify-email")]
+    public async Task<IActionResult> VerifyEmail(VerifyEmailRequest request)
+    {
+        await _mediator.Send(new VerifyEmailCommand(request.Token));
+        return NoContent();
     }
 
     // HttpOnly cookie'yi JS silemez; çıkış sunucudan yapılmalı. Silme, aynı SameSite/Secure ile yazılmalı.
@@ -83,13 +97,18 @@ public class AuthController : BaseController
         Response.Cookies.Delete(RefreshCookie, CookieOptions(null, RefreshCookiePath));
     }
 
-    // HTTPS'te SameSite=None (farklı origin'deki frontend için), HTTP'de Lax.
-    private CookieOptions CookieOptions(DateTimeOffset? expires, string path = "/") => new()
+    // HTTPS'te SameSite=None (farklı origin'deki frontend için), yerel HTTP'de Lax.
+    // Development dışında her zaman Secure: TLS'i sonlandıran proxy arkasında Request.IsHttps false görünebilir.
+    private CookieOptions CookieOptions(DateTimeOffset? expires, string path = "/")
     {
-        Path = path,
-        HttpOnly = true,
-        Secure = Request.IsHttps,
-        SameSite = Request.IsHttps ? SameSiteMode.None : SameSiteMode.Lax,
-        Expires = expires
-    };
+        var secure = Request.IsHttps || !HttpContext.RequestServices.GetRequiredService<IHostEnvironment>().IsDevelopment();
+        return new()
+        {
+            Path = path,
+            HttpOnly = true,
+            Secure = secure,
+            SameSite = secure ? SameSiteMode.None : SameSiteMode.Lax,
+            Expires = expires
+        };
+    }
 }

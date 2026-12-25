@@ -79,10 +79,13 @@ export interface Api {
   login(email: string, password: string): Promise<Me>;
   register(req: RegisterRequest): Promise<void>;
   logout(): Promise<void>;
+  verifyEmail(token: string): Promise<void>;
 
   feed(cursor?: string | null, limit?: number): Promise<FeedPage>;
+  savedPosts(cursor?: string | null, limit?: number): Promise<FeedPage>;
   post(id: string): Promise<Post | null>;
   createPost(content: string, imageObjectName?: string | null): Promise<Post>;
+  deletePost(id: string): Promise<void>;
   upload(file: File): Promise<UploadResult>;
   comment(postId: string, content: string): Promise<Comment>;
   toggleLike(postId: string): Promise<boolean>;
@@ -93,6 +96,8 @@ export interface Api {
   friendRequests(incoming: boolean): Promise<FriendRequest[]>;
   sendFriendRequest(userId: string): Promise<void>;
   acceptFriendRequest(requestId: string): Promise<void>;
+  /** Gelen isteği reddeder ya da gönderilen isteği geri çeker. */
+  deleteFriendRequest(requestId: string): Promise<void>;
 
   /** Birebir oda; API aynı iki kişi için hep aynı odayı döner. */
   openDirectRoom(userId: string): Promise<string>;

@@ -237,11 +237,26 @@ export class MockApi implements Api {
     this.save();
   }
 
+  async verifyEmail() {
+    // Demo'da e-posta gönderilmez, doğrulanacak bir şey yok.
+    await delay();
+  }
+
   // ---- gönderiler ----------------------------------------------------------
 
   async feed(cursor?: string | null, limit = 10): Promise<FeedPage> {
     await delay(250);
-    const sorted = [...this.db.posts].sort((a, b) => cmp(b.createdAt, a.createdAt) || cmp(b.id, a.id));
+    return this.page(this.db.posts, cursor, limit);
+  }
+
+  async savedPosts(cursor?: string | null, limit = 10): Promise<FeedPage> {
+    await delay(250);
+    const me = this.requireUser();
+    return this.page(this.db.posts.filter((p) => p.saves.includes(me.id)), cursor, limit);
+  }
+
+  private page(posts: DbPost[], cursor: string | null | undefined, limit: number): FeedPage {
+    const sorted = [...posts].sort((a, b) => cmp(b.createdAt, a.createdAt) || cmp(b.id, a.id));
     let start = 0;
     if (cursor) {
       const [at, id] = atob(cursor).split("|");
@@ -268,6 +283,17 @@ export class MockApi implements Api {
     this.db.posts.push(p);
     this.save();
     return this.toPost(p);
+  }
+
+  async deletePost(id: string) {
+    await delay();
+    const u = this.requireUser();
+    const p = this.db.posts.find((x) => x.id === id);
+    if (!p) throw new ApiError(404, "Gönderi bulunamadı.");
+    if (p.userId !== u.id) throw new ApiError(403, "Sadece kendi gönderinizi silebilirsiniz.");
+    this.db.posts = this.db.posts.filter((x) => x.id !== id);
+    this.db.comments = this.db.comments.filter((c) => c.postId !== id);
+    this.save();
   }
 
   async upload(file: File): Promise<UploadResult> {
@@ -358,6 +384,15 @@ export class MockApi implements Api {
     if (!r) throw new ApiError(404, "İstek bulunamadı.");
     r.status = "Accepted";
     this.db.friendships.push([r.senderId, r.receiverId]);
+    this.save();
+  }
+
+  async deleteFriendRequest(requestId: string) {
+    await delay();
+    const me = this.requireUser();
+    const r = this.db.requests.find((x) => x.id === requestId && x.status === "Pending" && (x.receiverId === me.id || x.senderId === me.id));
+    if (!r) throw new ApiError(404, "Bekleyen istek bulunamadı.");
+    this.db.requests = this.db.requests.filter((x) => x !== r);
     this.save();
   }
 

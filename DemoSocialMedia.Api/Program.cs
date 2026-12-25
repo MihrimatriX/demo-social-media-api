@@ -6,7 +6,6 @@ using DemoSocialMedia.Application.Auth.Services;
 using DemoSocialMedia.Infrastructure.Persistence;
 using DemoSocialMedia.Infrastructure.Services;
 using FluentValidation;
-using FluentValidation.AspNetCore;
 using Microsoft.AspNetCore.Authentication.JwtBearer;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.IdentityModel.Tokens;
@@ -17,7 +16,7 @@ var jwtKey = builder.Configuration["Jwt:Key"];
 if (string.IsNullOrWhiteSpace(jwtKey) || Encoding.UTF8.GetByteCount(jwtKey) < 32)
     throw new InvalidOperationException("'Jwt:Key' en az 32 bayt olmalı (HMAC-SHA256). appsettings.Development.json veya ortam değişkeni ile verin.");
 
-builder.Services.AddControllers();
+builder.Services.AddControllers(options => options.Filters.Add<ValidationFilter>());
 builder.Services.AddDbContext<AppDbContext>(options => options.UseNpgsql(builder.Configuration.GetConnectionString("DefaultConnection")));
 builder.Services.AddMediatR(cfg => cfg.RegisterServicesFromAssemblyContaining<RegisterUserCommand>());
 
@@ -29,7 +28,6 @@ builder.Services.AddScoped<IUserService, UserService>();
 builder.Services.AddScoped<IRefreshTokenService, RefreshTokenService>();
 builder.Services.AddSingleton<IMinioService, MinioService>();
 
-builder.Services.AddFluentValidationAutoValidation();
 builder.Services.AddValidatorsFromAssemblyContaining<RegisterUserCommand>();
 
 builder.Services.AddProblemDetails();
@@ -38,16 +36,12 @@ builder.Services.AddExceptionHandler<ApiExceptionHandler>();
 builder.Services.AddEndpointsApiExplorer();
 builder.Services.AddSwaggerGen();
 
-var defaultConnectionString = builder.Configuration.GetConnectionString("DefaultConnection");
-var healthChecks = builder.Services.AddHealthChecks();
-if (!string.IsNullOrWhiteSpace(defaultConnectionString))
-{
-    healthChecks.AddNpgSql(defaultConnectionString, name: "PostgreSQL");
-}
+builder.Services.AddHealthChecks().AddDbContextCheck<AppDbContext>("PostgreSQL");
 
 builder.Services.AddCors(options =>
 {
-    options.AddPolicy("Frontend", policy => policy
+    // Varsayılan policy: OriginGuard ve .NET 11'in yerleşik CSRF koruması izinli origin'leri buradan okur.
+    options.AddDefaultPolicy(policy => policy
         .WithOrigins(builder.Configuration.GetSection("Cors:Origins").Get<string[]>() ?? [])
         .AllowAnyHeader()
         .AllowAnyMethod()
@@ -96,9 +90,14 @@ if (app.Environment.IsDevelopment())
     app.UseSwagger();
     app.UseSwaggerUI();
 }
+else
+{
+    app.UseHsts();
+}
 
 app.UseHttpsRedirection();
-app.UseCors("Frontend");
+app.UseCors();
+app.UseOriginGuard();
 app.UseAuthentication();
 app.UseAuthorization();
 app.UseRateLimiter();

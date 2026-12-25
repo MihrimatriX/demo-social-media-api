@@ -1,3 +1,4 @@
+using System.Text;
 using FluentValidation;
 using DemoSocialMedia.Application.Auth.DTOs;
 
@@ -24,9 +25,16 @@ namespace DemoSocialMedia.Application.Auth.Validators
             RuleFor(x => x.Country).MaximumLength(50);
             RuleFor(x => x.Region).MaximumLength(50);
             RuleFor(x => x.Gender).MaximumLength(10);
+            RuleFor(x => x.ProfilePictureUrl)
+                .MaximumLength(2048)
+                .Must(url => Uri.TryCreate(url, UriKind.Absolute, out var u) && (u.Scheme == Uri.UriSchemeHttps || u.Scheme == Uri.UriSchemeHttp))
+                .WithMessage("Profil fotoğrafı geçerli bir http(s) adresi olmalıdır.")
+                .When(x => !string.IsNullOrWhiteSpace(x.ProfilePictureUrl));
             RuleFor(x => x.Password)
                 .NotEmpty().WithMessage("Şifre zorunludur.")
                 .MinimumLength(8).WithMessage("Şifre en az 8 karakter olmalıdır.")
+                // BCrypt 72 bayttan sonrasını yok sayar; sessizce kısaltmak yerine reddet.
+                .Must(p => p is null || Encoding.UTF8.GetByteCount(p) < 72).WithMessage("Şifre çok uzun (en fazla 71 bayt).")
                 .Matches(@"[A-Z]").WithMessage("Şifre en az bir büyük harf içermelidir.")
                 .Matches(@"[a-z]").WithMessage("Şifre en az bir küçük harf içermelidir.")
                 .Matches(@"[0-9]").WithMessage("Şifre en az bir rakam içermelidir.")

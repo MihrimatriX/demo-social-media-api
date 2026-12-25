@@ -27,6 +27,14 @@ public class FriendsController : BaseController
         return Ok();
     }
 
+    // Alıcı için reddetme, gönderen için geri çekme. Kayıt silindiği için sonra yeniden istek gönderilebilir.
+    [HttpDelete("requests/{requestId:guid}")]
+    public async Task<IActionResult> DeleteFriendRequest(Guid requestId)
+    {
+        await _mediator.Send(new DeleteFriendRequestCommand(requestId, CurrentUserId));
+        return NoContent();
+    }
+
     [HttpGet]
     public async Task<ActionResult<List<UserSummaryDto>>> GetFriends()
         => await _mediator.Send(new GetFriendsQuery(CurrentUserId));

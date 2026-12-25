@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Demo Social Media API</title>
-<meta name="description" content=".NET 10 ile yazılmış örnek bir sosyal medya backend'i: kayıt ve giriş, arkadaşlık, gönderi akışı, dosya yükleme ve SignalR ile sohbet.">
+<meta name="description" content=".NET 11 ile yazılmış örnek bir sosyal medya backend'i: kayıt ve giriş, arkadaşlık, gönderi akışı, dosya yükleme ve SignalR ile sohbet.">
 <style>
   :root {
     --bg: #fbfaf7; --surface: #ffffff; --text: #1d1f23; --muted: #5d6470;
@@ -114,7 +114,7 @@
       <h1>Demo Social Media API</h1>
       <p class="lead">Küçük bir sosyal ağın arka ucu. Kullanıcılar kayıt olup giriş yapıyor, birbirine arkadaşlık isteği gönderiyor, fotoğraflı gönderi paylaşıp yorumluyor ve sohbet odalarında anlık mesajlaşıyor.</p>
       <ul class="tags">
-        <li>.NET 10</li><li>ASP.NET Core</li><li>EF Core + PostgreSQL</li><li>MediatR (CQRS)</li><li>SignalR</li><li>MinIO</li><li>JWT</li><li>Next.js</li>
+        <li>.NET 11</li><li>ASP.NET Core</li><li>EF Core + PostgreSQL</li><li>MediatR (CQRS)</li><li>SignalR</li><li>MinIO</li><li>JWT</li><li>Next.js</li>
       </ul>
       <div class="actions">
         <a class="btn primary" href="demo/">Canlı demoyu aç</a>
@@ -129,7 +129,7 @@
       <p>React, Vue ya da mobil bir istemci yazarken arkasına koyacak hazır bir API arıyorsanız işinize yarar. ASP.NET Core'da bu parçaların birbirine nasıl bağlandığını görmek istiyorsanız da kod küçük ve takip etmesi kolay.</p>
       <div class="grid2">
         <div class="card"><h3>Hesap ve oturum</h3><p>Kayıt, giriş, çıkış ve oturum bilgisi. Şifreler BCrypt ile saklanıyor, token HttpOnly cookie'de duruyor.</p></div>
-        <div class="card"><h3>Arkadaşlık</h3><p>Kullanıcı arama, istek gönderip kabul etme ve arkadaş listesi.</p></div>
+        <div class="card"><h3>Arkadaşlık</h3><p>Kullanıcı arama, istek gönderme, kabul etme ya da reddetme ve arkadaş listesi.</p></div>
         <div class="card"><h3>Gönderiler</h3><p>Herkese açık akış, gönderi detayı ve yorumlar. Beğenme ve kaydetme aç/kapa şeklinde çalışıyor.</p></div>
         <div class="card"><h3>Dosya ve sohbet</h3><p>Görseller MinIO'ya yükleniyor. Sohbet odasına yazılan mesaj SignalR ile odadaki herkese anında düşüyor.</p></div>
       </div>
@@ -157,12 +157,12 @@ docker compose up --build</code></pre>
       <p>Şifreleri ve anahtarları değiştirmek isterseniz <code>.env.example</code> dosyasını <code>.env</code> adıyla kopyalayıp düzenleyin. Dosya yoksa compose içindeki geliştirme değerleri kullanılır.</p>
 
       <h3>Docker'sız, dotnet ile</h3>
-      <p>.NET 10 SDK gerekiyor. API açılışta migration çalıştırdığı için PostgreSQL'in önceden ayakta olması şart. En kısa yol yine compose ile sadece veritabanını ve MinIO'yu başlatmak.</p>
+      <p>.NET 11 SDK gerekiyor. API açılışta migration çalıştırdığı için PostgreSQL'in önceden ayakta olması şart. En kısa yol yine compose ile sadece veritabanını ve MinIO'yu başlatmak.</p>
 <pre><code>docker compose up -d --wait postgres minio
 dotnet tool restore
 dotnet dev-certs https --trust     # sadece ilk sefer
 dotnet run --project DemoSocialMedia.Api --launch-profile https</code></pre>
-      <p>Swagger bu durumda <code>https://localhost:7186/swagger</code> adresinde açılır. Bağlantı cümlesi ve MinIO ayarları <code>appsettings.json</code>, JWT anahtarı <code>appsettings.Development.json</code> içinde. Anahtar 32 bayttan kısaysa uygulama bilerek açılmaz.</p>
+      <p>Swagger bu durumda <code>https://localhost:7186/swagger</code> adresinde açılır. Bağlantı cümlesi, MinIO bilgileri ve JWT anahtarı <code>appsettings.Development.json</code> içinde. Anahtar 32 bayttan kısaysa uygulama bilerek açılmaz.</p>
     </section>
 
     <section id="mimari">
@@ -178,7 +178,7 @@ dotnet run --project DemoSocialMedia.Api --launch-profile https</code></pre>
       <p>Veriyi değiştiren işlemler <code>Commands</code>, sadece okuyanlar <code>Queries</code> klasöründe. Klasörler özelliğe göre ayrılmış: <code>Auth</code> altında kimlik, arkadaşlık ve sohbet, <code>Posts</code> altında gönderiler var.</p>
 <pre><code>DemoSocialMedia.Application/
   Posts/
-    Commands/   CreatePost, CreateComment, ToggleLike, ToggleSave
+    Commands/   CreatePost, DeletePost, CreateComment, ToggleLike, ToggleSave
     Queries/    GetFeed, GetPostDetail
     DTOs/       PostDto, CommentDto, ...</code></pre>
     </section>
@@ -246,6 +246,7 @@ curl -X POST http://localhost:8080/api/posts -b cookies.txt \
           <tr><td class="m-post">POST</td><td>/api/auth/login<span class="anon">anonim</span></td><td>15 dakika geçerli <code>token</code> ve 14 gün geçerli <code>refreshToken</code> cookie'lerini yazar, gövdede <code>userId</code>, <code>email</code> ve <code>nickname</code> döner.</td></tr>
           <tr><td class="m-post">POST</td><td>/api/auth/refresh<span class="anon">anonim</span></td><td><code>refreshToken</code> cookie'si ile iki cookie'yi de yeniler. Refresh token her seferinde değişir; eskisi tekrar kullanılırsa kullanıcının bütün oturumları kapanır.</td></tr>
           <tr><td class="m-post">POST</td><td>/api/auth/logout<span class="anon">anonim</span></td><td>Refresh token'ı iptal eder ve cookie'leri siler. HttpOnly cookie'yi JavaScript silemediği için bu endpoint gerekli.</td></tr>
+          <tr><td class="m-post">POST</td><td>/api/auth/verify-email<span class="anon">anonim</span></td><td><code>{ token }</code> ile e-postayı doğrular. Token 24 saat geçerli ve tek kullanımlık.</td></tr>
           <tr><td class="m-get">GET</td><td>/api/auth/me</td><td>Oturumdaki kullanıcı.</td></tr>
         </tbody>
       </table></div>
@@ -257,6 +258,7 @@ curl -X POST http://localhost:8080/api/posts -b cookies.txt \
           <tr><td class="m-get">GET</td><td>/api/users/search?query=</td><td>Nickname içinde arar, e-postada sadece tam eşleşmeyi bulur. Kendiniz ve arkadaşlarınız sonuçlarda çıkmaz.</td></tr>
           <tr><td class="m-post">POST</td><td>/api/friends/requests</td><td><code>{ receiverId }</code> ile istek gönderir. Kendinize ya da zaten bekleyen isteğiniz veya arkadaşlığınız olan birine gönderemezsiniz.</td></tr>
           <tr><td class="m-put">PUT</td><td>/api/friends/requests/{id}/accept</td><td>Size gelen isteği kabul eder.</td></tr>
+          <tr><td class="m-post">DELETE</td><td>/api/friends/requests/{id}</td><td>Size gelen isteği reddeder ya da gönderdiğiniz isteği geri çeker.</td></tr>
           <tr><td class="m-get">GET</td><td>/api/friends</td><td>Arkadaş listesi.</td></tr>
           <tr><td class="m-get">GET</td><td>/api/friends/requests?incoming=true</td><td>Size gelen bekleyen istekler. <code>false</code> verirseniz sizin gönderdikleriniz listelenir.</td></tr>
         </tbody>
@@ -268,6 +270,8 @@ curl -X POST http://localhost:8080/api/posts -b cookies.txt \
         <tbody>
           <tr><td class="m-get">GET</td><td>/api/posts?limit=&amp;cursor=<span class="anon">anonim</span></td><td><code>{ items, nextCursor }</code> döner, her gönderi son 3 yorumuyla. Sonraki sayfa için <code>nextCursor</code> değerini <code>cursor</code> olarak gönderin (<code>limit</code> 1-50, varsayılan 20). Oturum açıksa <code>isLiked</code> ve <code>isSaved</code> dolu gelir.</td></tr>
           <tr><td class="m-get">GET</td><td>/api/posts/{id}<span class="anon">anonim</span></td><td>Gönderi detayı ve bütün yorumları.</td></tr>
+          <tr><td class="m-get">GET</td><td>/api/posts/saved?limit=&amp;cursor=</td><td>Kaydettiğiniz gönderiler. Sayfalama akışla aynı.</td></tr>
+          <tr><td class="m-post">DELETE</td><td>/api/posts/{id}</td><td>Sadece sahibi silebilir. Yorumlar, beğeniler ve görsel de silinir.</td></tr>
           <tr><td class="m-post">POST</td><td>/api/posts</td><td><code>{ content, imageUrl? }</code></td></tr>
           <tr><td class="m-post">POST</td><td>/api/posts/{id}/comments</td><td><code>{ content }</code></td></tr>
           <tr><td class="m-post">POST</td><td>/api/posts/{id}/like</td><td>Beğenir ya da beğeniyi geri alır.</td></tr>
@@ -279,7 +283,7 @@ curl -X POST http://localhost:8080/api/posts -b cookies.txt \
       <div class="table-wrap"><table>
         <thead><tr><th>Metot</th><th>Yol</th><th>Açıklama</th></tr></thead>
         <tbody>
-          <tr><td class="m-post">POST</td><td>/api/files/upload</td><td>Form alanı <code>file</code>. JPEG, PNG, GIF veya WebP, en fazla 5 MB.</td></tr>
+          <tr><td class="m-post">POST</td><td>/api/files/upload</td><td>Form alanı <code>file</code>. JPEG, PNG, GIF veya WebP, en fazla 5 MB. Tür, dosyanın içeriğinden belirlenir.</td></tr>
           <tr><td class="m-post">POST</td><td>/api/chat/rooms</td><td><code>{ name?, isGroupChat, memberIds }</code>. Aynı iki kişi arasında birebir oda zaten varsa yenisi açılmaz, var olan döner.</td></tr>
           <tr><td class="m-get">GET</td><td>/api/chat/rooms/{id}/messages</td><td>Mesaj geçmişi. Odanın üyesi değilseniz 403.</td></tr>
           <tr><td class="m-post">POST</td><td>/api/chat/rooms/{id}/messages</td><td>Mesajı kaydeder ve odaya canlı yayınlar.</td></tr>
@@ -317,7 +321,7 @@ await conn.invoke("JoinRoom", roomId);   // üye değilseniz hata fırlar</code>
         <tbody>
           <tr><td>400</td><td>İstek bir doğrulama kuralına uymuyor. Alan bazlı hatalar <code>errors</code> içinde gelir.</td></tr>
           <tr><td>401</td><td>Token yok ya da süresi dolmuş, veya e-posta/şifre yanlış.</td></tr>
-          <tr><td>403</td><td>Kaynağa erişim hakkınız yok, örneğin üyesi olmadığınız bir sohbet odası.</td></tr>
+          <tr><td>403</td><td>Kaynağa erişim hakkınız yok, örneğin üyesi olmadığınız bir sohbet odası. Tarayıcıdan izinsiz bir <code>Origin</code> ile gelen yazma istekleri de 403 alır.</td></tr>
           <tr><td>404</td><td>Gönderi, kullanıcı ya da istek bulunamadı.</td></tr>
           <tr><td>409</td><td>Tekrarlanan kayıt, zaten var olan arkadaşlık ya da eşzamanlı yazma çakışması.</td></tr>
           <tr><td>500</td><td>Beklenmeyen hata. Ayrıntısı istemciye verilmez, sunucu loguna yazılır.</td></tr>
@@ -336,8 +340,9 @@ await conn.invoke("JoinRoom", roomId);   // üye değilseniz hata fırlar</code>
       <h2>Güvenlik</h2>
       <ul>
         <li>Repodaki JWT anahtarı ve şifreler sadece geliştirme için. Canlı ortamda ortam değişkeni ya da Azure Key Vault, AWS Secrets Manager gibi bir secret yöneticisi kullanın.</li>
-        <li>Cookie HttpOnly olduğu için sayfadaki JavaScript token'ı okuyamaz, bir XSS açığında bile token sızmaz. HTTPS'te <code>SameSite=None; Secure</code>, HTTP'de <code>SameSite=Lax</code> yazılır.</li>
-        <li>Yükleme endpoint'i dosya türünü ve boyutunu kontrol ediyor. Development dışında MinIO bucket'ı herkese açık değil, linkler imzalı.</li>
+        <li>Cookie HttpOnly olduğu için sayfadaki JavaScript token'ı okuyamaz, bir XSS açığında bile token sızmaz. HTTPS'te ve Development dışındaki ortamlarda <code>SameSite=None; Secure</code>, yerel HTTP'de <code>SameSite=Lax</code> yazılır.</li>
+        <li>Oturum cookie'de olduğu için başka bir site kullanıcı adına istek attıramasın diye, veri değiştiren isteklerde ve WebSocket el sıkışmasında <code>Origin</code> header'ı izinli listeyle karşılaştırılıyor.</li>
+        <li>Yükleme endpoint'i boyutu ve dosyanın gerçek türünü (ilk baytlarından) kontrol ediyor. Development dışında MinIO bucket'ı herkese açık değil, linkler imzalı.</li>
         <li>Kayıt sırasında e-posta doğrulama token'ı üretiliyor ama gönderim şimdilik sahte: <code>EmailSenderMock</code> e-postayı sadece loga yazıyor. Gerçek bir SMTP servisi bağlanana kadar hesaplar doğrulama beklemeden kullanılabiliyor.</li>
       </ul>
     </section>

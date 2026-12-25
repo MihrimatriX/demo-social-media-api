@@ -91,6 +91,9 @@ function Friends() {
                 <button className="btn !py-1 text-sm" onClick={() => act(() => getApi().acceptFriendRequest(r.id))}>
                   Kabul et
                 </button>
+                <button className="btn-ghost text-sm" onClick={() => act(() => getApi().deleteFriendRequest(r.id))}>
+                  Reddet
+                </button>
               </Row>
             ))}
           </ul>
@@ -117,7 +120,9 @@ function Friends() {
           <ul className="divide-y divide-[var(--border)]">
             {outgoing.map((r) => (
               <Row key={r.id} user={r.user}>
-                <span className="text-sm text-muted">Bekliyor</span>
+                <button className="btn-ghost text-sm" onClick={() => act(() => getApi().deleteFriendRequest(r.id))}>
+                  Geri çek
+                </button>
               </Row>
             ))}
           </ul>

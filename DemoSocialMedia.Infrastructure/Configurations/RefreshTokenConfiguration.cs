@@ -12,6 +12,8 @@ public class RefreshTokenConfiguration : IEntityTypeConfiguration<RefreshToken>
         builder.Property(t => t.TokenHash).HasMaxLength(64).IsRequired();
         builder.HasIndex(t => t.TokenHash).IsUnique();
         builder.HasIndex(t => t.UserId);
+        // Aynı token'la eşzamanlı iki /refresh gelirse sadece biri yeni token alır, diğeri 409 olur.
+        builder.Property(t => t.RevokedAt).IsConcurrencyToken();
         builder.HasOne<User>().WithMany().HasForeignKey(t => t.UserId).OnDelete(DeleteBehavior.Cascade);
     }
 }

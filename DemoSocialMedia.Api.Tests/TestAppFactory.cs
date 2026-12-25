@@ -79,7 +79,13 @@ public sealed class TestAppFactory : WebApplicationFactory<Program>
 
 public sealed class FakeMinioService : IMinioService
 {
-    public Task<string> UploadFileAsync(IFormFile file) => Task.FromResult($"fake-{Guid.NewGuid()}{Path.GetExtension(file.FileName)}");
+    public List<string> Deleted { get; } = [];
+    public Task<string> UploadFileAsync(IFormFile file, string extension, string contentType) => Task.FromResult($"{Guid.NewGuid()}{extension}");
+    public Task DeleteFileAsync(string fileName)
+    {
+        lock (Deleted) Deleted.Add(fileName);
+        return Task.CompletedTask;
+    }
     public Task<string> GetImageUrlAsync(string fileName) => Task.FromResult($"http://minio.local/media/{fileName}");
 }
 

@@ -23,6 +23,7 @@ public class GetFeedQueryHandler : IRequestHandler<GetFeedQuery, FeedPageDto>
         var limit = Math.Clamp(request.Limit, 1, GetFeedQuery.MaxLimit);
 
         var query = _db.Posts.AsQueryable();
+        if (request.SavedOnly) query = query.Where(p => p.Saves.Any(s => s.UserId == uid));
         if (!string.IsNullOrWhiteSpace(request.Cursor))
         {
             var c = FeedCursor.Decode(request.Cursor);

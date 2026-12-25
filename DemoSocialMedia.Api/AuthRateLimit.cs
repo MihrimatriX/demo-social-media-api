@@ -5,7 +5,8 @@ namespace DemoSocialMedia.Api;
 
 // Login ve register için IP başına sabit pencere sınırı: brute-force ve
 // kayıt spam'ini yavaşlatır. Limitler istek anında IConfiguration'dan okunur (testlerde değiştirilebilir).
-// Not: Bir reverse proxy arkasında RemoteIpAddress proxy'nin IP'si olur; ForwardedHeaders ayarlanmalı.
+// Not: Reverse proxy arkasında RemoteIpAddress proxy'nin IP'si olur ve herkes aynı sınırı paylaşır;
+// ASPNETCORE_FORWARDEDHEADERS_ENABLED=true ayarlayın (API'ye sadece proxy üzerinden erişilebiliyorsa).
 public static class AuthRateLimit
 {
     public const string Policy = "auth";
