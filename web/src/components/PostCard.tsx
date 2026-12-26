@@ -9,7 +9,13 @@ import { timeAgo } from "@/lib/format";
 import type { Comment, Post } from "@/lib/types";
 import { Avatar } from "./Avatar";
 
-export function PostCard({ post: initial, showAllComments = false }: { post: Post; showAllComments?: boolean }) {
+interface Props {
+  post: Post;
+  showAllComments?: boolean;
+  onDeleted?(): void;
+}
+
+export function PostCard({ post: initial, showAllComments = false, onDeleted }: Props) {
   const { user } = useAuth();
   const [post, setPost] = useState(initial);
   const [comment, setComment] = useState("");
@@ -54,6 +60,19 @@ export function PostCard({ post: initial, showAllComments = false }: { post: Pos
     }
   }
 
+  async function remove() {
+    if (!window.confirm("Gönderi, yorumlarıyla birlikte silinsin mi?")) return;
+    setBusy(true);
+    setError(null);
+    try {
+      await getApi().deletePost(post.id);
+      onDeleted?.();
+    } catch (e) {
+      setError(errorMessage(e));
+      setBusy(false);
+    }
+  }
+
   const comments = showAllComments ? post.comments : [...post.comments].reverse();
 
   return (
@@ -66,6 +85,11 @@ export function PostCard({ post: initial, showAllComments = false }: { post: Pos
             {timeAgo(post.createdAt)}
           </Link>
         </div>
+        {user?.userId === post.userId && (
+          <button className="btn-ghost ml-auto text-sm" onClick={remove} disabled={busy}>
+            Sil
+          </button>
+        )}
       </header>
 
       <p className="whitespace-pre-wrap px-4 py-3 leading-relaxed">{post.content}</p>

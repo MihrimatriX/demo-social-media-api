@@ -38,8 +38,10 @@ export class HttpApi implements Api {
    * kapatır; paralel iki refresh bu yüzden kullanıcıyı dışarı atardı.
    */
   private refresh(): Promise<boolean> {
-    this.refreshing ??= fetch(this.baseUrl + "/api/auth/refresh", { method: "POST", credentials: "include" })
-      .then((r) => r.ok)
+    const call = () => fetch(this.baseUrl + "/api/auth/refresh", { method: "POST", credentials: "include" }).then((r) => r.ok);
+    // Web Lock: aynı şey sekmeler arasında da geçerli. Sırası gelen sekme, öncekinin yazdığı yeni cookie'yi gönderir.
+    // (navigator.locks sadece https ve localhost'ta vardır.)
+    this.refreshing ??= Promise.resolve(navigator.locks ? navigator.locks.request("auth-refresh", call) : call())
       .catch(() => false)
       .finally(() => {
         this.refreshing = null;
@@ -80,12 +82,22 @@ export class HttpApi implements Api {
     await this.request("/api/auth/logout", { method: "POST" });
   }
 
+  async verifyEmail(token: string) {
+    await this.request("/api/auth/verify-email", this.json({ token }));
+  }
+
   // ---- gönderiler ----------------------------------------------------------
 
   feed(cursor?: string | null, limit = 10) {
     const q = new URLSearchParams({ limit: String(limit) });
     if (cursor) q.set("cursor", cursor);
     return this.request<FeedPage>(`/api/posts?${q}`);
+  }
+
+  savedPosts(cursor?: string | null, limit = 10) {
+    const q = new URLSearchParams({ limit: String(limit) });
+    if (cursor) q.set("cursor", cursor);
+    return this.request<FeedPage>(`/api/posts/saved?${q}`);
   }
 
   async post(id: string) {
@@ -99,6 +111,10 @@ export class HttpApi implements Api {
 
   createPost(content: string, imageObjectName?: string | null) {
     return this.request<Post>("/api/posts", this.json({ content, imageUrl: imageObjectName ?? null }));
+  }
+
+  async deletePost(id: string) {
+    await this.request(`/api/posts/${id}`, { method: "DELETE" });
   }
 
   upload(file: File) {
@@ -139,6 +155,10 @@ export class HttpApi implements Api {
 
   async acceptFriendRequest(requestId: string) {
     await this.request(`/api/friends/requests/${requestId}/accept`, { method: "PUT" });
+  }
+
+  async deleteFriendRequest(requestId: string) {
+    await this.request(`/api/friends/requests/${requestId}`, { method: "DELETE" });
   }
 
   // ---- sohbet --------------------------------------------------------------

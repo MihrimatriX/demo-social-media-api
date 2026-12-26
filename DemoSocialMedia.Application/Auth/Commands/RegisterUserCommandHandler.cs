@@ -1,4 +1,5 @@
 using System.Net;
+using Microsoft.Extensions.Configuration;
 using DemoSocialMedia.Application.Auth.Services;
 using DemoSocialMedia.Application.Common;
 using DemoSocialMedia.Domain.Entities;
@@ -14,13 +15,15 @@ public class RegisterUserCommandHandler : IRequestHandler<RegisterUserCommand, R
     private readonly IPasswordHasher _passwordHasher;
     private readonly IVerificationTokenGenerator _tokenGenerator;
     private readonly IEmailSender _emailSender;
+    private readonly IConfiguration _configuration;
 
-    public RegisterUserCommandHandler(AppDbContext db, IPasswordHasher passwordHasher, IVerificationTokenGenerator tokenGenerator, IEmailSender emailSender)
+    public RegisterUserCommandHandler(AppDbContext db, IPasswordHasher passwordHasher, IVerificationTokenGenerator tokenGenerator, IEmailSender emailSender, IConfiguration configuration)
     {
         _db = db;
         _passwordHasher = passwordHasher;
         _tokenGenerator = tokenGenerator;
         _emailSender = emailSender;
+        _configuration = configuration;
     }
 
     public async Task<RegisterUserResult> Handle(RegisterUserCommand command, CancellationToken cancellationToken)
@@ -70,9 +73,9 @@ public class RegisterUserCommandHandler : IRequestHandler<RegisterUserCommand, R
         await _db.SaveChangesAsync(cancellationToken);
 
         // E-posta gönder (mock)
-        var verifyUrl = $"https://yourdomain.com/api/auth/verify-email?token={Uri.EscapeDataString(token)}";
+        var verifyUrl = $"{_configuration["App:FrontendUrl"]?.TrimEnd('/')}/verify-email/?token={Uri.EscapeDataString(token)}";
         var subject = "E-posta Doğrulama";
-        var body = $"Merhaba {user.FirstName},<br/>Hesabınızı doğrulamak için <a href='{verifyUrl}'>buraya tıklayın</a>.";
+        var body = $"Merhaba {WebUtility.HtmlEncode(user.FirstName)},<br/>Hesabınızı doğrulamak için <a href='{verifyUrl}'>buraya tıklayın</a>.";
         await _emailSender.SendEmailAsync(user.Email, subject, body);
 
         return new RegisterUserResult

@@ -84,20 +84,24 @@ public class PostsFilesChatIntegrationTests : IClassFixture<TestAppFactory>
         var reg = await (await client.PostAsJsonAsync("/api/auth/register", regReq)).ReadAsAsync<RegisterUserResult>();
         client.WithBearer(reg.UserId, regReq.Email, regReq.Nickname);
 
-        static MultipartFormDataContent Form(string contentType, string fileName)
+        byte[] png = [0x89, 0x50, 0x4E, 0x47, 0x0D, 0x0A, 0x1A, 0x0A, 0, 0, 0, 0];
+        static MultipartFormDataContent Form(byte[] bytes, string contentType, string fileName)
         {
-            var fileContent = new ByteArrayContent(Encoding.UTF8.GetBytes("hello"));
+            var fileContent = new ByteArrayContent(bytes);
             fileContent.Headers.ContentType = MediaTypeHeaderValue.Parse(contentType);
             return new MultipartFormDataContent { { fileContent, "file", fileName } };
         }
 
-        var resp = await client.PostAsync("/api/files/upload", Form("image/png", "hello.png"));
+        var resp = await client.PostAsync("/api/files/upload", Form(png, "image/png", "hello.html"));
         resp.StatusCode.Should().Be(HttpStatusCode.OK);
         var body = await resp.Content.ReadAsStringAsync();
         body.Should().Contain("\"url\"");
         body.Should().Contain("minio.local");
+        body.Should().Contain(".png").And.NotContain(".html"); // uzantı dosya adından değil içerikten gelir
 
-        (await client.PostAsync("/api/files/upload", Form("text/html", "x.html"))).StatusCode.Should().Be(HttpStatusCode.BadRequest);
+        // Content-Type "image/png" dese de içerik HTML ise reddedilir.
+        (await client.PostAsync("/api/files/upload", Form(Encoding.UTF8.GetBytes("<script>alert(1)</script>"), "image/png", "x.png")))
+            .StatusCode.Should().Be(HttpStatusCode.BadRequest);
     }
 
     [Fact]

@@ -21,6 +21,11 @@ public class PostsController : BaseController
     public async Task<ActionResult<FeedPageDto>> GetFeed([FromQuery] string? cursor, [FromQuery] int limit = GetFeedQuery.DefaultLimit)
         => await _mediator.Send(new GetFeedQuery(User.GetUserId(), cursor, limit));
 
+    // Oturumdaki kullanıcının kaydettikleri; sayfalama akışla aynı.
+    [HttpGet("saved")]
+    public async Task<ActionResult<FeedPageDto>> GetSaved([FromQuery] string? cursor, [FromQuery] int limit = GetFeedQuery.DefaultLimit)
+        => await _mediator.Send(new GetFeedQuery(CurrentUserId, cursor, limit, SavedOnly: true));
+
     [AllowAnonymous]
     [HttpGet("{id:guid}")]
     public async Task<ActionResult<PostDto>> GetPostDetail(Guid id)
@@ -32,6 +37,14 @@ public class PostsController : BaseController
     [HttpPost]
     public async Task<ActionResult<PostDto>> CreatePost(CreatePostRequest request)
         => await _mediator.Send(new CreatePostCommand(CurrentUserId, request.Content, request.ImageUrl));
+
+    // Sadece sahibi silebilir; yorum, beğeni ve kayıtlar da silinir.
+    [HttpDelete("{id:guid}")]
+    public async Task<IActionResult> DeletePost(Guid id)
+    {
+        await _mediator.Send(new DeletePostCommand(id, CurrentUserId));
+        return NoContent();
+    }
 
     [HttpPost("{id:guid}/comments")]
     public async Task<ActionResult<CommentDto>> CreateComment(Guid id, CreateCommentRequest request)
